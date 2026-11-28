@@ -1,11 +1,11 @@
 {
-  "name": "MineMoney — Child Allowance & Spending Decision Simulator",
-  "short_name": "MineMoney",
+  "name": "PiggyWise — Sparbank & Beslutssimulator för Barn",
+  "short_name": "PiggyWise",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121214",
-  "theme_color": "#10b981",
-  "description": "Minecraft-themed child allowance manager and opportunity-cost spending simulator.",
+  "background_color": "#f4f6fc",
+  "theme_color": "#ff5e7e",
+  "description": "Lär barn smarta pengavanor: Veckopengshanterare och visuell 'Vad händer om jag handlar?'-simulator.",
   "icons": [
     {
       "src": "/favicon.svg",
