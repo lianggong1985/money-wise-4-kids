@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { loadEconomyState, saveEconomyState, resetToCleanState, CLEAN_STATE } from '../utils/storage';
 import { playBubblePop, playCoinJingle, playJoyfulFanfare, playPiggySqueak } from '../utils/soundEffects';
+import { calculateDueAllowances, formatCurrencyAmount } from '../utils/economyHelpers';
 
 const EconomyContext = createContext(null);
 
@@ -10,33 +11,12 @@ export function EconomyProvider({ children }) {
   const [notification, setNotification] = useState(null);
   const saveTimerRef = useRef(null);
   const notifTimerRef = useRef(null);
+  const hasPendingSaveRef = useRef(false);
+  const stateRef = useRef(state);
 
-  // Load state from server on mount
   useEffect(() => {
-    loadEconomyState().then((loaded) => {
-      setState(loaded);
-      setIsLoading(false);
-    });
-  }, []);
-
-  // Debounced auto-save to server on state change (300ms debounce)
-  useEffect(() => {
-    if (isLoading) return; // Don't save while initial loading
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => {
-      saveEconomyState(state);
-    }, 300);
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    };
-  }, [state, isLoading]);
-
-  // Check automated weekly allowance on load
-  useEffect(() => {
-    if (!isLoading) {
-      checkAllowanceSchedule();
-    }
-  }, [isLoading]);
+    stateRef.current = state;
+  }, [state]);
 
   const showNotification = useCallback((message, type = 'info', icon = '✨') => {
     if (notifTimerRef.current) clearTimeout(notifTimerRef.current);
@@ -53,50 +33,78 @@ export function EconomyProvider({ children }) {
     };
   }, []);
 
-  const checkAllowanceSchedule = () => {
-    const { weeklyAllowance } = state;
-    if (!weeklyAllowance || !weeklyAllowance.enabled) return;
+  const commitStateUpdate = useCallback((updater) => {
+    hasPendingSaveRef.current = true;
+    setState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      return {
+        ...next,
+        lastUpdated: Date.now()
+      };
+    });
+  }, []);
 
-    const lastDate = new Date(weeklyAllowance.lastPayoutDate);
-    const now = new Date();
-    const diffDays = (now - lastDate) / (1000 * 60 * 60 * 24);
+  // Load state from server on mount and apply any due weekly allowance
+  useEffect(() => {
+    let active = true;
+    loadEconomyState().then((loaded) => {
+      if (!active) return;
 
-    if (diffDays >= 7) {
-      const weeksToGrant = Math.floor(diffDays / 7);
-      const totalAmount = weeksToGrant * weeklyAllowance.amount;
-      const newLastPayoutDate = new Date(lastDate.getTime() + weeksToGrant * 7 * 86400000).toISOString();
-
-      setState((prev) => ({
-        ...prev,
-        walletBalance: prev.walletBalance + totalAmount,
-        weeklyAllowance: {
-          ...prev.weeklyAllowance,
-          lastPayoutDate: newLastPayoutDate
-        },
-        transactions: [
-          {
-            id: `tx-allowance-${Date.now()}`,
-            date: new Date().toISOString(),
-            type: 'allowance',
-            amount: totalAmount,
-            note: `Veckopeng (+${weeksToGrant} vecka${weeksToGrant > 1 ? 'r' : ''})`,
-            icon: '🎁'
+      const due = calculateDueAllowances(loaded.weeklyAllowance, new Date());
+      if (due.count > 0) {
+        const updatedState = {
+          ...loaded,
+          walletBalance: loaded.walletBalance + due.totalAmount,
+          weeklyAllowance: {
+            ...loaded.weeklyAllowance,
+            lastPayoutDate: due.newLastPayoutDate
           },
-          ...prev.transactions
-        ]
-      }));
+          transactions: [
+            {
+              id: `tx-allowance-${Date.now()}`,
+              date: new Date().toISOString(),
+              type: 'allowance',
+              amount: due.totalAmount,
+              note: `Veckopeng (+${due.count} vecka${due.count > 1 ? 'r' : ''})`,
+              icon: '🎁'
+            },
+            ...loaded.transactions
+          ],
+          lastUpdated: Date.now()
+        };
+        hasPendingSaveRef.current = true;
+        setState(updatedState);
+        playCoinJingle();
+        showNotification(
+          `Veckopengen har kommit! +${formatCurrencyAmount(due.totalAmount, loaded.currency)}`,
+          'success',
+          '🎁'
+        );
+      } else {
+        setState(loaded);
+      }
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [showNotification]);
 
-      playCoinJingle();
-      showNotification(`Veckopengen har kommit! +${formatMoney(totalAmount)}`, 'success', '🎁');
-    }
-  };
+  // Debounced auto-save to server on state change (300ms debounce)
+  useEffect(() => {
+    if (isLoading || !hasPendingSaveRef.current) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(async () => {
+      await saveEconomyState(state);
+      hasPendingSaveRef.current = false;
+    }, 300);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [state, isLoading]);
 
   // Format currency (e.g. "40 kr" or "$40")
-  const formatMoney = (amount) => {
-    const num = Math.round(Number(amount) || 0);
-    const { symbol = 'kr', position = 'suffix' } = state.currency;
-    return position === 'suffix' ? `${num} ${symbol}` : `${symbol}${num}`;
-  };
+  const formatMoney = (amount) => formatCurrencyAmount(amount, state.currency);
 
   // Convert to physical coin count
   const toCoinCount = (amount) => {
@@ -115,7 +123,7 @@ export function EconomyProvider({ children }) {
 
     playCoinJingle();
 
-    setState((prev) => ({
+    commitStateUpdate((prev) => ({
       ...prev,
       walletBalance: Math.max(0, prev.walletBalance - parsedAmount),
       transactions: [
@@ -139,7 +147,7 @@ export function EconomyProvider({ children }) {
   const decideToSave = (savedAmount, itemName = 'godis') => {
     playJoyfulFanfare();
 
-    setState((prev) => ({
+    commitStateUpdate((prev) => ({
       ...prev,
       wisdomStars: prev.wisdomStars + 1,
       transactions: [
@@ -169,7 +177,7 @@ export function EconomyProvider({ children }) {
 
     playCoinJingle();
 
-    setState((prev) => ({
+    commitStateUpdate((prev) => ({
       ...prev,
       walletBalance: prev.walletBalance - parsedAmount,
       vaultBalance: prev.vaultBalance + parsedAmount,
@@ -201,7 +209,7 @@ export function EconomyProvider({ children }) {
 
     playPiggySqueak();
 
-    setState((prev) => ({
+    commitStateUpdate((prev) => ({
       ...prev,
       vaultBalance: prev.vaultBalance - parsedAmount,
       walletBalance: prev.walletBalance + parsedAmount,
@@ -233,7 +241,7 @@ export function EconomyProvider({ children }) {
       playBubblePop();
     }
 
-    setState((prev) => {
+    commitStateUpdate((prev) => {
       let newWallet = prev.walletBalance;
       let newVault = prev.vaultBalance;
 
@@ -266,12 +274,13 @@ export function EconomyProvider({ children }) {
 
   const updateSettings = (updates) => {
     playBubblePop();
-    setState((prev) => ({ ...prev, ...updates }));
+    commitStateUpdate((prev) => ({ ...prev, ...updates }));
     showNotification('Inställningar sparade!', 'success', '⚙️');
   };
 
   const resetData = async () => {
     const clean = await resetToCleanState();
+    hasPendingSaveRef.current = false;
     setState(clean);
     playBubblePop();
     showNotification('Återställt till rent startläge', 'info', '🔄');
@@ -281,22 +290,24 @@ export function EconomyProvider({ children }) {
   useEffect(() => {
     if (isLoading) return;
     const interval = setInterval(async () => {
+      if (hasPendingSaveRef.current) return;
       try {
         const serverState = await loadEconomyState();
-        // Only update if server has newer transactions
-        if (serverState.transactions && serverState.transactions.length > 0) {
-          const serverLatest = serverState.transactions[0]?.id;
-          const localLatest = state.transactions[0]?.id;
-          if (serverLatest && serverLatest !== localLatest) {
-            setState(serverState);
-          }
+        const localState = stateRef.current;
+        const serverUpdated = serverState.lastUpdated || 0;
+        const localUpdated = localState.lastUpdated || 0;
+
+        if (serverUpdated > localUpdated) {
+          setState(serverState);
+        } else if (serverUpdated === 0 && localUpdated === 0 && JSON.stringify(serverState) !== JSON.stringify(localState)) {
+          setState(serverState);
         }
       } catch {
         // silently ignore sync errors
       }
     }, 10000);
     return () => clearInterval(interval);
-  }, [isLoading, state.transactions]);
+  }, [isLoading]);
 
   if (isLoading) {
     return (

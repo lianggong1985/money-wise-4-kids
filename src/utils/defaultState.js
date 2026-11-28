@@ -33,6 +33,7 @@ export function createCleanState() {
     ],
     transactions: [],
     wisdomStars: 0,
-    parentPin: '1234'
+    parentPin: '1234',
+    lastUpdated: 0
   };
 }

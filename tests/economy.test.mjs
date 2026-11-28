@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateDueAllowances, formatCurrencyAmount } from '../src/utils/economyHelpers.js';
+
+test('calculateDueAllowances returns 0 when disabled or amount <= 0', () => {
+  const disabled = calculateDueAllowances(
+    { enabled: false, amount: 50, dayOfWeek: 0, lastPayoutDate: '2026-10-01T10:00:00.000Z' },
+    new Date('2026-11-28T12:00:00.000Z')
+  );
+  assert.equal(disabled.count, 0);
+  assert.equal(disabled.totalAmount, 0);
+});
+
+test('calculateDueAllowances aligns payouts to configured dayOfWeek', () => {
+  // 2026-11-01 is Sunday (dayOfWeek = 0). From 2026-10-31 (Saturday) through 2026-11-28 (Saturday),
+  // Sundays are Nov 1, Nov 8, Nov 15, Nov 22 -> 4 payouts.
+  const res = calculateDueAllowances(
+    {
+      enabled: true,
+      amount: 100,
+      dayOfWeek: 0,
+      lastPayoutDate: new Date(2026, 9, 31, 12, 0, 0).toISOString()
+    },
+    new Date(2026, 10, 28, 12, 0, 0)
+  );
+  assert.equal(res.count, 4);
+  assert.equal(res.totalAmount, 400);
+  assert.equal(new Date(res.newLastPayoutDate).getDay(), 0);
+});
+
+test('calculateDueAllowances does not double-pay on the same payout day', () => {
+  const sundayMorning = new Date(2026, 10, 22, 9, 0, 0);
+  const sundayEvening = new Date(2026, 10, 22, 20, 0, 0);
+  const res = calculateDueAllowances(
+    {
+      enabled: true,
+      amount: 50,
+      dayOfWeek: 0,
+      lastPayoutDate: sundayMorning.toISOString()
+    },
+    sundayEvening
+  );
+  assert.equal(res.count, 0);
+  assert.equal(res.totalAmount, 0);
+});
+
+test('formatCurrencyAmount formats suffix and prefix currencies cleanly', () => {
+  assert.equal(formatCurrencyAmount(42.6, { symbol: 'kr', position: 'suffix' }), '43 kr');
+  assert.equal(formatCurrencyAmount(25, { symbol: '$', position: 'prefix' }), '$25');
+});
