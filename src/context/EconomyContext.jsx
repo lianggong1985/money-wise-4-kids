@@ -230,6 +230,44 @@ export function EconomyProvider({ children }) {
     return true;
   };
 
+  // Claim completed Dream Goal
+  const claimDreamGoal = () => {
+    const targetPrice = Number(state.goal?.targetPrice) || 0;
+    if (targetPrice <= 0 || state.vaultBalance < targetPrice) {
+      showNotification('Du behöver spara lite till först!', 'warning', '⚠️');
+      return false;
+    }
+
+    playJoyfulFanfare();
+    const claimedGoal = {
+      id: `goal-${Date.now()}`,
+      name: state.goal.name,
+      icon: state.goal.icon || '🏆',
+      targetPrice,
+      achievedAt: new Date().toISOString()
+    };
+
+    commitStateUpdate((prev) => ({
+      ...prev,
+      vaultBalance: Math.max(0, prev.vaultBalance - targetPrice),
+      achievedGoals: [claimedGoal, ...(prev.achievedGoals || [])],
+      transactions: [
+        {
+          id: `tx-${Date.now()}`,
+          date: new Date().toISOString(),
+          type: 'goal_claimed',
+          amount: targetPrice,
+          note: `Uppnådde drömmålet: ${prev.goal.name}!`,
+          icon: '🏆'
+        },
+        ...prev.transactions
+      ]
+    }));
+
+    showNotification(`Grattis! Du klarade ${state.goal.name}! 🏆`, 'celebrate', '🏆');
+    return true;
+  };
+
   // Parent adjustment
   const parentAdjustBalance = (amount, note, target = 'wallet') => {
     const parsedAmount = parseFloat(amount);
@@ -330,6 +368,7 @@ export function EconomyProvider({ children }) {
         decideToSave,
         depositToVault,
         withdrawFromVault,
+        claimDreamGoal,
         parentAdjustBalance,
         updateSettings,
         resetData,

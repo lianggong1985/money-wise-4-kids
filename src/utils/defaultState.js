@@ -12,6 +12,7 @@ export function createCleanState() {
       targetPrice: 500,
       icon: '🚲'
     },
+    achievedGoals: [],
     weeklyAllowance: {
       amount: 30,
       dayOfWeek: 0,

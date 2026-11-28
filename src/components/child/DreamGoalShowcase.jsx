@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import confetti from 'canvas-confetti';
 import { useEconomy } from '../../context/EconomyContext';
 import { playBubblePop, speakNarration } from '../../utils/soundEffects';
 
@@ -18,7 +19,7 @@ const POPULAR_GOAL_ICONS = [
 ];
 
 export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
-  const { vaultBalance, goal, formatMoney, weeklyAllowance, updateSettings, currency } = useEconomy();
+  const { vaultBalance, goal, achievedGoals = [], formatMoney, weeklyAllowance, updateSettings, claimDreamGoal, currency } = useEconomy();
   const [isEditing, setIsEditing] = useState(false);
   const [goalName, setGoalName] = useState(goal.name);
   const [goalPrice, setGoalPrice] = useState(goal.targetPrice);
@@ -28,6 +29,22 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
   const remaining = Math.max(0, goal.targetPrice - vaultBalance);
   const weeksLeft = weeklyAllowance.amount > 0 ? (remaining / weeklyAllowance.amount).toFixed(1) : 0;
   const isComplete = percent >= 100;
+
+  const handleClaimGoal = () => {
+    const ok = claimDreamGoal();
+    if (!ok) return;
+    confetti({
+      particleCount: 150,
+      spread: 90,
+      origin: { y: 0.6 },
+      colors: ['#10b981', '#fbbf24', '#38bdf8', '#f43f5e']
+    });
+    speakNarration(`Grattis! Du har sparat ihop till ${goal.name}! Dags att välja ett nytt drömmål.`);
+    setGoalName('');
+    setGoalPrice(500);
+    setGoalIcon('🚲');
+    setIsEditing(true);
+  };
 
   const handleStartEdit = () => {
     playBubblePop();
@@ -236,8 +253,17 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
             </div>
           </div>
 
-          {/* Deposit & Withdraw Action Buttons (Moved here as requested!) */}
+          {/* Deposit & Withdraw Action Buttons */}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '6px' }}>
+            {isComplete && (
+              <button
+                onClick={handleClaimGoal}
+                className="cartoon-btn btn-gold"
+                style={{ width: '100%', fontSize: '17px', padding: '16px' }}
+              >
+                🏆 Hämta mitt drömmål & välj nästa!
+              </button>
+            )}
             <button
               onClick={() => {
                 playBubblePop();
@@ -258,6 +284,52 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
             >
               📤 Ta ut till spargrisen
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Trophy Shelf of Achieved Dream Goals */}
+      {achievedGoals.length > 0 && (
+        <div
+          style={{
+            background: '#fffbeb',
+            borderRadius: '20px',
+            border: '2px solid #fde68a',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '20px' }}>🏆</span>
+            <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#92400e', margin: 0 }}>
+              Troféhylla ({achievedGoals.length} uppnådda drömmål)
+            </h3>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            {achievedGoals.map((achieved) => (
+              <div
+                key={achieved.id}
+                style={{
+                  background: '#ffffff',
+                  border: '2px solid #fcd34d',
+                  borderRadius: '14px',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                <span style={{ fontSize: '24px' }}>{achieved.icon || '🏆'}</span>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b' }}>{achieved.name}</div>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#b45309' }}>
+                    {formatMoney(achieved.targetPrice)}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
