@@ -32,6 +32,13 @@ export function createCleanState() {
       { id: 'game', name: 'Spel / Robux', price: 100, icon: '🎮', bg: '#e1f5fe', color: '#0277bd' },
       { id: 'cinema', name: 'Bio / Nöje', price: 120, icon: '🍿', bg: '#f3e5f5', color: '#7b1fa2' }
     ],
+    chores: [
+      { id: 'chore-room', label: 'Städat rummet', amount: 10, icon: '🧹' },
+      { id: 'chore-dishes', label: 'Hjälpt med disken', amount: 15, icon: '🍽️' },
+      { id: 'chore-book', label: 'Läste en bok', amount: 20, icon: '📚' },
+      { id: 'chore-tooth', label: 'Tandfen', amount: 20, icon: '🧚' }
+    ],
+    choreRequests: [],
     transactions: [],
     wisdomStars: 0,
     parentPin: '1234',

@@ -310,6 +310,67 @@ export function EconomyProvider({ children }) {
     showNotification(`Ändrat: ${parsedAmount > 0 ? '+' : ''}${formatMoney(parsedAmount)}`, 'info', '🔧');
   };
 
+  // Child marks a chore done for parent approval
+  const requestChoreCompletion = (chore) => {
+    const existing = (state.choreRequests || []).some((req) => req.choreId === chore.id);
+    if (existing) {
+      showNotification('Väntar redan på att föräldern godkänner denna syssla!', 'info', '⏳');
+      return false;
+    }
+
+    playBubblePop();
+    const request = {
+      id: `req-${Date.now()}`,
+      choreId: chore.id,
+      label: chore.label,
+      amount: Number(chore.amount) || 0,
+      icon: chore.icon || '🧹',
+      requestedAt: new Date().toISOString()
+    };
+
+    commitStateUpdate((prev) => ({
+      ...prev,
+      choreRequests: [request, ...(prev.choreRequests || [])]
+    }));
+
+    showNotification(`Skickade "${chore.label}" till föräldern! 🙋`, 'success', '🙋');
+    return true;
+  };
+
+  // Parent approves or declines a pending chore request
+  const resolveChoreRequest = (requestId, approved) => {
+    const targetReq = (state.choreRequests || []).find((req) => req.id === requestId);
+    if (!targetReq) return;
+
+    if (approved) {
+      playCoinJingle();
+      commitStateUpdate((prev) => ({
+        ...prev,
+        walletBalance: prev.walletBalance + targetReq.amount,
+        choreRequests: (prev.choreRequests || []).filter((req) => req.id !== requestId),
+        transactions: [
+          {
+            id: `tx-${Date.now()}`,
+            date: new Date().toISOString(),
+            type: 'parent_bonus',
+            amount: targetReq.amount,
+            note: `${targetReq.icon} ${targetReq.label}`,
+            icon: targetReq.icon || '🌟'
+          },
+          ...prev.transactions
+        ]
+      }));
+      showNotification(`Godkänd! +${formatMoney(targetReq.amount)} för ${targetReq.label}`, 'success', '✅');
+    } else {
+      playBubblePop();
+      commitStateUpdate((prev) => ({
+        ...prev,
+        choreRequests: (prev.choreRequests || []).filter((req) => req.id !== requestId)
+      }));
+      showNotification(`Avvisade "${targetReq.label}"`, 'info', '📝');
+    }
+  };
+
   const updateSettings = (updates) => {
     playBubblePop();
     commitStateUpdate((prev) => ({ ...prev, ...updates }));
@@ -370,6 +431,8 @@ export function EconomyProvider({ children }) {
         withdrawFromVault,
         claimDreamGoal,
         parentAdjustBalance,
+        requestChoreCompletion,
+        resolveChoreRequest,
         updateSettings,
         resetData,
         notification,

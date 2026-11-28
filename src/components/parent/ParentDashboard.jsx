@@ -9,12 +9,15 @@ export function ParentDashboard({ onExit }) {
     weeklyAllowance,
     currency,
     anchorTreats,
+    chores = [],
+    choreRequests = [],
     walletBalance,
     vaultBalance,
     parentPin,
     formatMoney,
     updateSettings,
     parentAdjustBalance,
+    resolveChoreRequest,
     resetData
   } = useEconomy();
 
@@ -34,6 +37,11 @@ export function ParentDashboard({ onExit }) {
   const [newTreatName, setNewTreatName] = useState('');
   const [newTreatPrice, setNewTreatPrice] = useState('15');
   const [newTreatIcon, setNewTreatIcon] = useState('⭐');
+
+  // Chore creator state
+  const [newChoreLabel, setNewChoreLabel] = useState('');
+  const [newChoreAmount, setNewChoreAmount] = useState('15');
+  const [newChoreIcon, setNewChoreIcon] = useState('🧹');
 
   // Currency & Settings state
   const [childNameInput, setChildNameInput] = useState(childName);
@@ -90,6 +98,27 @@ export function ParentDashboard({ onExit }) {
   const handleDeleteTreat = (id) => {
     updateSettings({
       anchorTreats: anchorTreats.filter((t) => t.id !== id)
+    });
+  };
+
+  const handleAddChore = (e) => {
+    e.preventDefault();
+    if (!newChoreLabel.trim() || parseFloat(newChoreAmount) <= 0) return;
+    const newChore = {
+      id: `chore-${Date.now()}`,
+      label: newChoreLabel.trim(),
+      amount: parseFloat(newChoreAmount),
+      icon: newChoreIcon || '🧹'
+    };
+    updateSettings({
+      chores: [...chores, newChore]
+    });
+    setNewChoreLabel('');
+  };
+
+  const handleDeleteChore = (id) => {
+    updateSettings({
+      chores: chores.filter((c) => c.id !== id)
     });
   };
 
@@ -156,7 +185,7 @@ export function ParentDashboard({ onExit }) {
         {[
           { id: 'allowance', label: '📅 Veckopeng' },
           { id: 'treats', label: '🍭 Bildkort & Priser' },
-          { id: 'adjust', label: '⚡ Sysslor & Belöning' },
+          { id: 'adjust', label: choreRequests.length > 0 ? `⚡ Sysslor (${choreRequests.length})` : '⚡ Sysslor & Belöning' },
           { id: 'settings', label: '⚙️ Valuta & PIN' }
         ].map((tab) => (
           <button
@@ -324,35 +353,138 @@ export function ParentDashboard({ onExit }) {
 
       {/* Tab 3: Sysslor & Belöningar */}
       {activeTab === 'adjust' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Pending Chore Requests from Child */}
+          {choreRequests.length > 0 && (
+            <div style={{ background: '#fffbeb', border: '2px solid #fcd34d', borderRadius: '18px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '15px', fontWeight: 700, color: '#92400e' }}>
+                🙋 Väntar på godkännande ({choreRequests.length})
+              </div>
+              {choreRequests.map((req) => (
+                <div
+                  key={req.id}
+                  style={{
+                    background: '#ffffff',
+                    border: '2px solid #fde68a',
+                    borderRadius: '14px',
+                    padding: '10px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '24px' }}>{req.icon}</span>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '14px', color: '#1e293b' }}>{req.label}</div>
+                      <div style={{ fontWeight: 800, fontSize: '12px', color: '#059669' }}>+{formatMoney(req.amount)}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => resolveChoreRequest(req.id, true)}
+                      className="cartoon-btn btn-green"
+                      style={{ padding: '8px 14px', fontSize: '12px', borderRadius: '12px' }}
+                    >
+                      ✅ Godkänn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resolveChoreRequest(req.id, false)}
+                      className="cartoon-btn btn-pink"
+                      style={{ padding: '8px 14px', fontSize: '12px', borderRadius: '12px' }}
+                    >
+                      ✕ Avvisa
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div>
             <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
               Snabba Sysslor & Belöningar
             </h3>
             <p style={{ fontSize: '13px', color: '#64748b' }}>
-              Ge snabb belöning när barnet hjälpt till hemma eller läst en bok.
+              Ge snabb belöning direkt, eller hantera sysslorna som barnet ser i sin vy.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
-            {[
-              { amount: 10, label: `Städat rummet (+${formatMoney(10)})`, icon: '🧹' },
-              { amount: 15, label: `Hjälpt med disken (+${formatMoney(15)})`, icon: '🍽️' },
-              { amount: 20, label: `Läste en bok (+${formatMoney(20)})`, icon: '📚' },
-              { amount: 20, label: `Tandfen (+${formatMoney(20)})`, icon: '🧚' }
-            ].map((chore, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleQuickChore(chore.amount, `${chore.icon} ${chore.label}`)}
-                className="cartoon-btn btn-green"
-                style={{ padding: '12px 10px', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '4px', borderRadius: '16px' }}
-              >
-                <span style={{ fontSize: '22px' }}>{chore.icon}</span>
-                <span>{chore.label}</span>
-              </button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+            {chores.map((chore) => (
+              <div key={chore.id} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => handleQuickChore(chore.amount, `${chore.icon} ${chore.label}`)}
+                  className="cartoon-btn btn-green"
+                  style={{ width: '100%', padding: '12px 10px', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '4px', borderRadius: '16px' }}
+                >
+                  <span style={{ fontSize: '22px' }}>{chore.icon}</span>
+                  <span>{chore.label} (+{formatMoney(chore.amount)})</span>
+                </button>
+                {chores.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteChore(chore.id)}
+                    title="Ta bort syssla"
+                    style={{
+                      position: 'absolute',
+                      top: '-6px',
+                      right: '-6px',
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      border: 'none',
+                      background: '#f43f5e',
+                      color: '#ffffff',
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             ))}
           </div>
+
+          {/* Add custom chore */}
+          <form onSubmit={handleAddChore} style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7' }}>+ Lägg till egen syssla</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr 120px', gap: '8px' }}>
+              <input
+                type="text"
+                className="cartoon-input"
+                value={newChoreIcon}
+                onChange={(e) => setNewChoreIcon(e.target.value)}
+                placeholder="Emoji"
+              />
+              <input
+                type="text"
+                className="cartoon-input"
+                value={newChoreLabel}
+                onChange={(e) => setNewChoreLabel(e.target.value)}
+                placeholder="Syssla (t.ex. Duka bordet)"
+              />
+              <input
+                type="number"
+                step="5"
+                min="1"
+                className="cartoon-input"
+                value={newChoreAmount}
+                onChange={(e) => setNewChoreAmount(e.target.value)}
+                placeholder={`Belopp (${currency.symbol})`}
+              />
+            </div>
+            <button type="submit" className="cartoon-btn btn-blue" style={{ alignSelf: 'flex-start', padding: '10px 16px', fontSize: '13px' }}>
+              + Lägg till syssla
+            </button>
+          </form>
 
           {/* Custom adjustment */}
           <div style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>

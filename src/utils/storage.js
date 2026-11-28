@@ -20,6 +20,8 @@ export async function loadEconomyState() {
       ...data,
       goal: { ...clean.goal, ...(data?.goal || {}) },
       achievedGoals: Array.isArray(data?.achievedGoals) ? data.achievedGoals : [],
+      chores: Array.isArray(data?.chores) ? data.chores : clean.chores,
+      choreRequests: Array.isArray(data?.choreRequests) ? data.choreRequests : [],
       weeklyAllowance: { ...clean.weeklyAllowance, ...(data?.weeklyAllowance || {}) },
       currency: {
         ...clean.currency,

@@ -4,6 +4,7 @@ import { HeaderHotbar } from './components/child/HeaderHotbar';
 import { PiggyWalletCard } from './components/child/PiggyWalletCard';
 import { QuickPictureTreats } from './components/child/QuickPictureTreats';
 import { DreamGoalShowcase } from './components/child/DreamGoalShowcase';
+import { ChoreBoard } from './components/child/ChoreBoard';
 import { VisualAdventureLedger } from './components/child/VisualAdventureLedger';
 import { WhatIfVisualSimulator } from './components/child/WhatIfVisualSimulator';
 import { VaultTransferModal } from './components/child/VaultTransferModal';
@@ -58,6 +59,9 @@ function MainApp() {
             onOpenDeposit={() => setIsVaultDepositOpen(true)}
             onOpenWithdraw={() => setIsVaultWithdrawOpen(true)}
           />
+
+          {/* Customizable Chores Board */}
+          <ChoreBoard />
 
           {/* Visual Adventure Ledger */}
           <VisualAdventureLedger />
