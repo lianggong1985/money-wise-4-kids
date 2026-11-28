@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateDueAllowances, formatCurrencyAmount } from '../src/utils/economyHelpers.js';
+import {
+  calculateDueAllowances,
+  formatCurrencyAmount,
+  getStarMilestoneProgress
+} from '../src/utils/economyHelpers.js';
 
 test('calculateDueAllowances returns 0 when disabled or amount <= 0', () => {
   const disabled = calculateDueAllowances(
@@ -47,4 +51,22 @@ test('calculateDueAllowances does not double-pay on the same payout day', () => 
 test('formatCurrencyAmount formats suffix and prefix currencies cleanly', () => {
   assert.equal(formatCurrencyAmount(42.6, { symbol: 'kr', position: 'suffix' }), '43 kr');
   assert.equal(formatCurrencyAmount(25, { symbol: '$', position: 'prefix' }), '$25');
+});
+
+test('getStarMilestoneProgress tracks current and next milestone badges', () => {
+  const zero = getStarMilestoneProgress(0);
+  assert.equal(zero.currentBadge, null);
+  assert.equal(zero.nextBadge.id, 'sprout');
+  assert.equal(zero.starsToNext, 1);
+
+  const seven = getStarMilestoneProgress(7);
+  assert.equal(seven.currentBadge.id, 'apprentice');
+  assert.equal(seven.nextBadge.id, 'master');
+  assert.equal(seven.starsToNext, 3);
+  assert.equal(seven.unlockedBadges.length, 2);
+
+  const legend = getStarMilestoneProgress(60);
+  assert.equal(legend.currentBadge.id, 'legend');
+  assert.equal(legend.nextBadge, null);
+  assert.equal(legend.starsToNext, 0);
 });

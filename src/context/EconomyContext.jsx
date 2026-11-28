@@ -147,23 +147,52 @@ export function EconomyProvider({ children }) {
   const decideToSave = (savedAmount, itemName = 'godis') => {
     playJoyfulFanfare();
 
-    commitStateUpdate((prev) => ({
-      ...prev,
-      wisdomStars: prev.wisdomStars + 1,
-      transactions: [
-        {
-          id: `tx-${Date.now()}`,
-          date: new Date().toISOString(),
-          type: 'save_decision',
-          amount: 0,
-          note: `Smart sparat! Sparade ${formatMoney(savedAmount)} istället för "${itemName}" (+1 ⭐)`,
-          icon: '⭐'
-        },
-        ...prev.transactions
-      ]
-    }));
+    const currentStars = state.wisdomStars || 0;
+    const nextStars = currentStars + 1;
+    const bonusCfg = state.starBonus || {};
+    const everyStars = Math.max(1, parseInt(bonusCfg.everyStars, 10) || 10);
+    const rewardAmount = Number(bonusCfg.rewardAmount) || 0;
+    const earnedBonus = Boolean(bonusCfg.enabled && rewardAmount > 0 && nextStars % everyStars === 0);
 
-    showNotification('Superbra sparat! +1 Spar-stjärna ⭐', 'celebrate', '🌟');
+    commitStateUpdate((prev) => {
+      const baseTx = {
+        id: `tx-${Date.now()}`,
+        date: new Date().toISOString(),
+        type: 'save_decision',
+        amount: 0,
+        note: `Smart sparat! Sparade ${formatMoney(savedAmount)} istället för "${itemName}" (+1 ⭐)`,
+        icon: '⭐'
+      };
+      const nextTransactions = [baseTx, ...prev.transactions];
+      if (earnedBonus) {
+        nextTransactions.unshift({
+          id: `tx-star-bonus-${Date.now()}`,
+          date: new Date().toISOString(),
+          type: 'parent_bonus',
+          amount: rewardAmount,
+          note: `Stjärnbonus vid ${nextStars} Spar-stjärnor!`,
+          icon: '🌟'
+        });
+      }
+
+      return {
+        ...prev,
+        wisdomStars: (prev.wisdomStars || 0) + 1,
+        walletBalance: earnedBonus ? prev.walletBalance + rewardAmount : prev.walletBalance,
+        transactions: nextTransactions
+      };
+    });
+
+    if (earnedBonus) {
+      playCoinJingle();
+      showNotification(
+        `Miljstolpe! ${nextStars} ⭐ gav +${formatMoney(rewardAmount)} stjärnbonus!`,
+        'celebrate',
+        '🌟'
+      );
+    } else {
+      showNotification('Superbra sparat! +1 Spar-stjärna ⭐', 'celebrate', '🌟');
+    }
   };
 
   // Deposit to goal vault

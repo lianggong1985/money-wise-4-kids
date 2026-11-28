@@ -41,6 +41,11 @@ export function createCleanState() {
     choreRequests: [],
     transactions: [],
     wisdomStars: 0,
+    starBonus: {
+      enabled: false,
+      everyStars: 10,
+      rewardAmount: 20
+    },
     parentPin: '1234',
     lastUpdated: 0
   };

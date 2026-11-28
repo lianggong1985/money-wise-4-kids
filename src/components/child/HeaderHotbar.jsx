@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useEconomy } from '../../context/EconomyContext';
 import { toggleMute, getMuteState, toggleSpeech, getSpeechState, playBubblePop, speakNarration } from '../../utils/soundEffects';
+import { STAR_MILESTONES, getStarMilestoneProgress } from '../../utils/economyHelpers';
 
 export function HeaderHotbar({ onOpenParentGate }) {
-  const { childName, wisdomStars } = useEconomy();
+  const { childName, wisdomStars, starBonus, formatMoney } = useEconomy();
   const [isMuted, setIsMuted] = useState(getMuteState());
   const [isSpeechOn, setIsSpeechOn] = useState(getSpeechState());
   const [showStarInfo, setShowStarInfo] = useState(false);
+
+  const { currentBadge, nextBadge, starsToNext } = getStarMilestoneProgress(wisdomStars);
 
   const handleSoundToggle = () => {
     playBubblePop();
@@ -86,11 +89,13 @@ export function HeaderHotbar({ onOpenParentGate }) {
             }}
             title="Klicka för att se vad Spar-stjärnor betyder!"
           >
-            <span style={{ fontSize: '18px' }}>⭐</span>
+            <span style={{ fontSize: '18px' }}>{currentBadge ? currentBadge.icon : '⭐'}</span>
             <span style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 800 }}>
               {wisdomStars}
             </span>
-            <span style={{ fontSize: '11px', fontWeight: 700, opacity: 0.85 }}>Stjärnor</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, opacity: 0.85 }}>
+              {currentBadge ? currentBadge.titleSv : 'Stjärnor'}
+            </span>
           </button>
 
           {/* Speech Read-Aloud Toggle with clear label */}
@@ -150,7 +155,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
             style={{ maxWidth: '420px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', padding: '26px' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <span style={{ fontSize: '56px' }}>⭐</span>
+            <span style={{ fontSize: '56px' }}>{currentBadge ? currentBadge.icon : '⭐'}</span>
             <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '22px', fontWeight: 800, color: '#b45309' }}>
               Vad är Spar-stjärnor?
             </h3>
@@ -158,8 +163,35 @@ export function HeaderHotbar({ onOpenParentGate }) {
               Varje gång du väljer att klicka på <strong>"JAG SPARAR! 👍"</strong> istället för att handla godis eller leksaker får du <strong>1 Spar-stjärna</strong>!
             </p>
             <p style={{ fontSize: '14px', color: '#047857', fontWeight: 700 }}>
-              Du har samlat ihop {wisdomStars} stjärnor. Fortsätt spara klokt! 🌟
+              Du har samlat ihop {wisdomStars} stjärnor. {nextBadge ? `${starsToNext} kvar till ${nextBadge.icon} ${nextBadge.titleSv}!` : 'Du har låst upp alla märken! 🌟'}
             </p>
+            {starBonus?.enabled && (
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#92400e', background: '#fef3c7', padding: '6px 12px', borderRadius: '12px' }}>
+                🎁 Var {starBonus.everyStars}:e stjärna ger +{formatMoney(starBonus.rewardAmount)} i spargrisen!
+              </div>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', width: '100%' }}>
+              {STAR_MILESTONES.map((badge) => {
+                const unlocked = wisdomStars >= badge.stars;
+                return (
+                  <div
+                    key={badge.id}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '12px',
+                      background: unlocked ? '#fef3c7' : '#f1f5f9',
+                      border: unlocked ? '2px solid #f59e0b' : '2px solid #e2e8f0',
+                      opacity: unlocked ? 1 : 0.5,
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: unlocked ? '#92400e' : '#64748b'
+                    }}
+                  >
+                    {badge.icon} {badge.titleSv} ({badge.stars}⭐)
+                  </div>
+                );
+              })}
+            </div>
             <button
               onClick={() => setShowStarInfo(false)}
               className="cartoon-btn btn-gold"

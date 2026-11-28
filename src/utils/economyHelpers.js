@@ -57,3 +57,29 @@ export function formatCurrencyAmount(amount, currency = { symbol: 'kr', position
   const position = currency?.position || 'suffix';
   return position === 'suffix' ? `${num} ${symbol}` : `${symbol}${num}`;
 }
+
+export const STAR_MILESTONES = [
+  { stars: 1, id: 'sprout', icon: '🌱', titleSv: 'Spar-Frö', titleEn: 'Savings Sprout' },
+  { stars: 5, id: 'apprentice', icon: '🐥', titleSv: 'Spar-Lärling', titleEn: 'Savings Apprentice' },
+  { stars: 10, id: 'master', icon: '🦊', titleSv: 'Mynt-Mästare', titleEn: 'Coin Master' },
+  { stars: 25, id: 'detective', icon: '🦉', titleSv: 'Guld-Detektiv', titleEn: 'Gold Detective' },
+  { stars: 50, id: 'legend', icon: '👑', titleSv: 'Spar-Legend', titleEn: 'Savings Legend' }
+];
+
+/**
+ * Returns the child's current Wisdom Star milestone badge, next milestone, and unlocked list.
+ */
+export function getStarMilestoneProgress(wisdomStars = 0) {
+  const stars = Math.max(0, Number(wisdomStars) || 0);
+  const unlockedBadges = STAR_MILESTONES.filter((m) => stars >= m.stars);
+  const currentBadge = unlockedBadges.length > 0 ? unlockedBadges[unlockedBadges.length - 1] : null;
+  const nextBadge = STAR_MILESTONES.find((m) => stars < m.stars) || null;
+  const starsToNext = nextBadge ? nextBadge.stars - stars : 0;
+
+  return {
+    currentBadge,
+    nextBadge,
+    starsToNext,
+    unlockedBadges
+  };
+}

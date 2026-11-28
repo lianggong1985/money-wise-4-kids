@@ -7,6 +7,7 @@ export function ParentDashboard({ onExit }) {
     childName,
     goal,
     weeklyAllowance,
+    starBonus = { enabled: false, everyStars: 10, rewardAmount: 20 },
     currency,
     anchorTreats,
     chores = [],
@@ -27,6 +28,11 @@ export function ParentDashboard({ onExit }) {
   const [allowanceAmount, setAllowanceAmount] = useState(weeklyAllowance.amount);
   const [allowanceEnabled, setAllowanceEnabled] = useState(weeklyAllowance.enabled);
   const [allowanceDay, setAllowanceDay] = useState(weeklyAllowance.dayOfWeek);
+
+  // Star bonus form state
+  const [starBonusEnabled, setStarBonusEnabled] = useState(Boolean(starBonus?.enabled));
+  const [starBonusEvery, setStarBonusEvery] = useState(starBonus?.everyStars || 10);
+  const [starBonusReward, setStarBonusReward] = useState(starBonus?.rewardAmount || 20);
 
   // Manual adjustment state
   const [adjustAmount, setAdjustAmount] = useState('20');
@@ -59,6 +65,11 @@ export function ParentDashboard({ onExit }) {
         amount: parseFloat(allowanceAmount) || 0,
         enabled: allowanceEnabled,
         dayOfWeek: parseInt(allowanceDay, 10)
+      },
+      starBonus: {
+        enabled: starBonusEnabled,
+        everyStars: Math.max(1, parseInt(starBonusEvery, 10) || 10),
+        rewardAmount: Math.max(1, parseFloat(starBonusReward) || 20)
       }
     });
   };
@@ -247,6 +258,50 @@ export function ParentDashboard({ onExit }) {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <input
+                type="checkbox"
+                id="starBonusEnabled"
+                checked={starBonusEnabled}
+                onChange={(e) => setStarBonusEnabled(e.target.checked)}
+                style={{ width: '20px', height: '20px', accentColor: '#f59e0b', cursor: 'pointer' }}
+              />
+              <label htmlFor="starBonusEnabled" style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', cursor: 'pointer' }}>
+                ⭐ Belöna Spar-stjärnor automatiskt
+              </label>
+            </div>
+            {starBonusEnabled && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Var X:e stjärna:
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    className="cartoon-input"
+                    value={starBonusEvery}
+                    onChange={(e) => setStarBonusEvery(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Bonusbelopp ({currency.symbol}):
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="5"
+                    className="cartoon-input"
+                    value={starBonusReward}
+                    onChange={(e) => setStarBonusReward(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
