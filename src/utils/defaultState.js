@@ -64,6 +64,7 @@ export function createCleanState() {
       { id: 'cinema', name: 'Bio / Nöje', price: 120, icon: '🍿', bg: '#f3e5f5', color: '#7b1fa2' }
     ],
     parentPin: '1234',
+    language: 'sv',
     lastUpdated: 0
   };
 }

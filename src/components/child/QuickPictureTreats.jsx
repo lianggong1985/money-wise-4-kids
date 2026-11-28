@@ -4,11 +4,11 @@ import { GoldenCoin } from '../common/GoldenCoin';
 import { playBubblePop, speakNarration } from '../../utils/soundEffects';
 
 export function QuickPictureTreats({ onSelectTreat, onCustomSpend }) {
-  const { anchorTreats, formatMoney } = useEconomy();
+  const { anchorTreats, formatMoney, t } = useEconomy();
 
   const handleTap = (treat) => {
     playBubblePop();
-    speakNarration(`${treat.name} kostar ${formatMoney(treat.price)}.`);
+    speakNarration(t('treatSpeech', { name: treat.name, price: formatMoney(treat.price) }));
     onSelectTreat(treat);
   };
 
@@ -19,10 +19,10 @@ export function QuickPictureTreats({ onSelectTreat, onCustomSpend }) {
           <span style={{ fontSize: '24px' }}>🤔</span>
           <div>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-              Vad vill du köpa? (Testa här!)
+              {t('whatToBuyTitle')}
             </h2>
             <p style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>
-              Klicka på en bild för att se vad som händer innan du handlar
+              {t('whatToBuySubtitle')}
             </p>
           </div>
         </div>
@@ -86,10 +86,10 @@ export function QuickPictureTreats({ onSelectTreat, onCustomSpend }) {
           <span style={{ fontSize: '42px' }}>🏷️</span>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '14px', fontWeight: 700, color: '#475569' }}>
-              Annat köp
+              {t('customPurchase')}
             </div>
             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', fontWeight: 600 }}>
-              Skriv eget pris
+              {t('customPriceHint')}
             </div>
           </div>
         </div>

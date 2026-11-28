@@ -26,7 +26,10 @@ export function ParentDashboard({ onExit }) {
     deleteProfile,
     parentAdjustBalance,
     resolveChoreRequest,
-    resetData
+    resetData,
+    t,
+    language = 'sv',
+    toggleLanguage
   } = useEconomy();
 
   const [activeTab, setActiveTab] = useState('allowance');
@@ -185,36 +188,46 @@ export function ParentDashboard({ onExit }) {
           <span style={{ fontSize: '32px' }}>🛡️</span>
           <div>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 800, color: '#1e293b' }}>
-              Föräldrapanelen
+              {t('parentTitle')}
             </h2>
             <p style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-              Hantera veckopeng, bildkort och regler för {childName}
+              {t('parentSubtitle', { name: childName })}
             </p>
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            playBubblePop();
-            onExit();
-          }}
-          className="cartoon-btn btn-green"
-          style={{ fontSize: '14px', padding: '12px 20px', borderRadius: '16px' }}
-        >
-          ← Tillbaka till Barnläget
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="cartoon-btn btn-soft"
+            style={{ fontSize: '13px', padding: '10px 14px', borderRadius: '16px' }}
+          >
+            {language === 'en' ? '🇬🇧 EN' : '🇸🇪 SV'}
+          </button>
+          <button
+            onClick={() => {
+              playBubblePop();
+              onExit();
+            }}
+            className="cartoon-btn btn-green"
+            style={{ fontSize: '14px', padding: '12px 20px', borderRadius: '16px' }}
+          >
+            {t('parentExit')}
+          </button>
+        </div>
       </div>
 
       {/* Overview Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
         <div style={{ background: '#fef2f2', border: '2px solid #fecdd3', borderRadius: '18px', padding: '14px 18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#9f1239' }}>Spargrisens saldo:</div>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#9f1239' }}>{t('parentWalletLabel')}</div>
           <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#e11d48', marginTop: '2px' }}>
             {formatMoney(walletBalance)}
           </div>
         </div>
         <div style={{ background: '#f0fdf4', border: '2px solid #bbf7d0', borderRadius: '18px', padding: '14px 18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>Drömmålet ({goal.name}):</div>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>{t('parentGoalLabel', { goal: goal.name })}</div>
           <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#15803d', marginTop: '2px' }}>
             {formatMoney(vaultBalance)}
           </div>
@@ -224,10 +237,16 @@ export function ParentDashboard({ onExit }) {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderBottom: '2px solid #e2e8f0', paddingBottom: '8px' }}>
         {[
-          { id: 'allowance', label: '📅 Veckopeng' },
-          { id: 'treats', label: '🍭 Bildkort & Priser' },
-          { id: 'adjust', label: choreRequests.length > 0 ? `⚡ Sysslor (${choreRequests.length})` : '⚡ Sysslor & Belöning' },
-          { id: 'settings', label: '⚙️ Valuta & PIN' }
+          { id: 'allowance', label: t('tabAllowance') },
+          { id: 'treats', label: t('tabTreats') },
+          {
+            id: 'adjust',
+            label:
+              choreRequests.length > 0
+                ? t('tabAdjustPending', { count: choreRequests.length })
+                : t('tabAdjust')
+          },
+          { id: 'settings', label: t('tabSettings') }
         ].map((tab) => (
           <button
             key={tab.id}

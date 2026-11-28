@@ -23,7 +23,8 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
     weeklyAllowance,
     currency,
     recordSpend,
-    decideToSave
+    decideToSave,
+    t
   } = useEconomy();
 
   const [priceStr, setPriceStr] = useState(() => (selectedTreat ? selectedTreat.price.toString() : '20'));
@@ -45,7 +46,12 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
   // Read aloud narration
   const handleReadAloud = () => {
     playBubblePop();
-    const speech = `${itemName} kostar ${formatMoney(cost)}. Om du köper har du ${formatMoney(Math.max(0, remaining))} kvar. Det motsvarar ${candiesLost} klubbor. Vill du spara eller köpa?`;
+    const speech = t('simSpeech', {
+      name: itemName,
+      cost: formatMoney(cost),
+      remaining: formatMoney(Math.max(0, remaining)),
+      candies: candiesLost
+    });
     speakNarration(speech);
   };
 
@@ -59,7 +65,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
     });
 
     decideToSave(cost, itemName);
-    speakNarration('Fantastiskt! Du valde att spara dina mynt. Du får en spar-stjärna!');
+    speakNarration(t('simSavedSpeech'));
     setShowCelebration(true);
   };
 
@@ -106,10 +112,10 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
             <span style={{ fontSize: '28px' }}>🤔</span>
             <div>
               <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-                Tänk efter innan du handlar!
+                {t('simTitle')}
               </h2>
               <p style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>
-                Vad händer med dina mynt?
+                {t('simSubtitle')}
               </p>
             </div>
           </div>
@@ -119,9 +125,9 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
               onClick={handleReadAloud}
               className="cartoon-btn btn-soft"
               style={{ padding: '8px 12px', fontSize: '14px', borderRadius: '14px' }}
-              title="Läs upp med röst"
+              title={t('readAloud')}
             >
-              🔊 Läs upp
+              {t('readAloud')}
             </button>
             <button
               onClick={() => {
@@ -153,14 +159,13 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
           >
             <span style={{ fontSize: '64px', animation: 'piggyWiggle 1s infinite alternate' }}>🌟</span>
             <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#065f46' }}>
-              SUPERBRA VAL!
+              {t('simVictoryTitle')}
             </h3>
             <p style={{ fontSize: '15px', color: '#047857', fontWeight: 600, lineHeight: 1.4 }}>
-              Du valde att behålla dina <strong>{formatMoney(cost)}</strong>!
-              Nu är du mycket närmare ditt drömmål <strong>{goal.name}</strong>.
+              {t('simVictoryBody', { cost: formatMoney(cost), goal: goal.name })}
             </p>
             <div style={{ background: '#ffffff', padding: '8px 18px', borderRadius: '999px', fontSize: '16px', fontWeight: 800, color: '#b45309', boxShadow: '0 4px 10px rgba(0,0,0,0.06)' }}>
-              ⭐ +1 Ny Spar-stjärna!
+              {t('simVictoryBadge')}
             </div>
             <button
               onClick={() => {
@@ -171,7 +176,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
               className="cartoon-btn btn-green"
               style={{ width: '100%', marginTop: '12px', fontSize: '16px', padding: '16px' }}
             >
-              🎉 Tillbaka till Spargrisen
+              {t('simBackToPiggy')}
             </button>
           </div>
         ) : (
@@ -197,7 +202,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                     {itemName}
                   </div>
                   <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-                    Pris: <strong style={{ color: '#b45309' }}>{formatMoney(cost)}</strong>
+                    {t('simPriceLabel')} <strong style={{ color: '#b45309' }}>{formatMoney(cost)}</strong>
                   </div>
                 </div>
               </div>
@@ -234,10 +239,10 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                 <span style={{ fontSize: '36px' }}>🍭</span>
                 <div>
                   <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#be123c' }}>
-                    Lika mycket som {candiesLost} klubbor!
+                    {t('simCandiesLost', { count: candiesLost })}
                   </div>
                   <p style={{ fontSize: '13px', color: '#9f1239', fontWeight: 500, margin: 0 }}>
-                    {candiesLost > 0 ? Array.from({ length: Math.min(candiesLost, 8) }).map(() => '🍭').join(' ') : 'Inga klubbor'} som du inte kan köpa senare.
+                    {candiesLost > 0 ? Array.from({ length: Math.min(candiesLost, 8) }).map(() => '🍭').join(' ') : t('simNoCandies')} {t('simCandiesDesc')}
                   </p>
                 </div>
               </div>
@@ -257,10 +262,10 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                 <span style={{ fontSize: '36px' }}>⏳</span>
                 <div>
                   <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1d4ed8' }}>
-                    Försenar "{goal.name}" med {weeksDelayed} veckor
+                    {t('simDelaysGoal', { goal: goal.name, weeks: weeksDelayed })}
                   </div>
                   <p style={{ fontSize: '13px', color: '#1e40af', fontWeight: 500, margin: 0 }}>
-                    Dina sparade pengar växer snabbare om du sparar istället!
+                    {t('simDelaysHint')}
                   </p>
                 </div>
               </div>
@@ -278,7 +283,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                 }}
               >
                 <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>
-                  Kvar i Spargrisen efteråt:
+                  {t('simLeftAfter')}
                 </span>
                 <span 
                   style={{ 
@@ -294,7 +299,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
 
               {!canAfford && (
                 <div style={{ background: '#fef2f2', border: '2px solid #fecdd3', borderRadius: '14px', padding: '10px', textAlign: 'center', color: '#b91c1c', fontWeight: 700, fontSize: '13px' }}>
-                  ⚠️ Du har tyvärr inte tillräckligt med mynt i spargrisen för detta än!
+                  {t('simNotEnough')}
                 </div>
               )}
             </div>
@@ -312,7 +317,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                   borderRadius: '22px'
                 }}
               >
-                👍 JAG SPARAR! (+1 Stjärna ⭐)
+                {t('simSaveBtn')}
               </button>
 
               {/* SECONDARY PROMPT: "Handla Nu" */}
@@ -328,7 +333,7 @@ function WhatIfSimulatorModal({ selectedTreat, onClose }) {
                   padding: '14px'
                 }}
               >
-                🛍️ Jag vill verkligen ha den — Handla nu
+                {t('simBuyBtn')}
               </button>
             </div>
           </>

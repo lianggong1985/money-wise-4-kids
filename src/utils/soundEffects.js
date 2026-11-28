@@ -4,6 +4,11 @@
 let audioCtx = null;
 let isMuted = false;
 let isSpeechEnabled = true;
+let defaultSpeechLang = 'sv-SE';
+
+export function setSpeechLanguage(lang) {
+  defaultSpeechLang = lang === 'en' || lang === 'en-US' ? 'en-US' : 'sv-SE';
+}
 
 // Load preferences from localStorage
 try {
@@ -166,7 +171,7 @@ export function playJoyfulFanfare() {
 }
 
 // 5. Web Speech API: Voice Narration for small children
-export function speakNarration(text, lang = 'sv-SE') {
+export function speakNarration(text, lang = defaultSpeechLang) {
   if (!isSpeechEnabled || typeof window === 'undefined' || !window.speechSynthesis) return;
 
   try {

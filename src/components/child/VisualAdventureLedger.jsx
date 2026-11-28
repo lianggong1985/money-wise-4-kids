@@ -3,7 +3,7 @@ import { useEconomy } from '../../context/EconomyContext';
 import { playBubblePop } from '../../utils/soundEffects';
 
 export function VisualAdventureLedger() {
-  const { transactions, formatMoney } = useEconomy();
+  const { transactions, formatMoney, t, language = 'sv' } = useEconomy();
   const [filter, setFilter] = useState('all');
 
   const filtered = transactions.filter((tx) => {
@@ -19,7 +19,12 @@ export function VisualAdventureLedger() {
   const formatDate = (isoStr) => {
     try {
       const d = new Date(isoStr);
-      return d.toLocaleDateString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleDateString(language === 'en' ? 'en-US' : 'sv-SE', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     } catch {
       return '';
     }
@@ -31,17 +36,17 @@ export function VisualAdventureLedger() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '22px' }}>📖</span>
           <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-            Spar-Boken (Historik)
+            {t('ledgerTitle')}
           </h2>
         </div>
 
         {/* Filter Pills */}
         <div style={{ display: 'flex', gap: '6px' }}>
           {[
-            { id: 'all', label: 'Alla' },
-            { id: 'saves', label: '⭐ Sparat' },
-            { id: 'spends', label: '🛍️ Handlat' },
-            { id: 'income', label: '🎁 Fått' }
+            { id: 'all', label: t('filterAll') },
+            { id: 'saves', label: t('filterSaves') },
+            { id: 'spends', label: t('filterSpends') },
+            { id: 'income', label: t('filterIncome') }
           ].map((f) => (
             <button
               key={f.id}
@@ -69,7 +74,7 @@ export function VisualAdventureLedger() {
       >
         {filtered.length === 0 ? (
           <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '13px', fontWeight: 600 }}>
-            Inga händelser här än.
+            {t('ledgerEmpty')}
           </div>
         ) : (
           filtered.map((tx) => {
@@ -121,7 +126,7 @@ export function VisualAdventureLedger() {
                 <div style={{ textAlign: 'right' }}>
                   {isSaveChoice ? (
                     <span style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '14px', fontWeight: 800, color: '#b45309' }}>
-                      +1 ⭐ STJÄRNA
+                      {t('ledgerStarBadge')}
                     </span>
                   ) : tx.amount > 0 ? (
                     <span 

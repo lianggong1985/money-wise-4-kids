@@ -86,6 +86,7 @@ export function normalizeEconomyState(data) {
     },
     anchorTreats: Array.isArray(data?.anchorTreats) ? data.anchorTreats : clean.anchorTreats,
     parentPin: data?.parentPin || clean.parentPin,
+    language: data?.language === 'en' ? 'en' : 'sv',
     activeProfileId,
     profiles,
     lastUpdated: Number(data?.lastUpdated) || 0

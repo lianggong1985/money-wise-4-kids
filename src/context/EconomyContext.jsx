@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { loadEconomyState, saveEconomyState, resetToCleanState, CLEAN_STATE } from '../utils/storage';
-import { playBubblePop, playCoinJingle, playJoyfulFanfare, playPiggySqueak } from '../utils/soundEffects';
+import { playBubblePop, playCoinJingle, playJoyfulFanfare, playPiggySqueak, setSpeechLanguage } from '../utils/soundEffects';
 import { formatCurrencyAmount } from '../utils/economyHelpers';
+import { translate } from '../utils/i18n';
 import { createCleanProfile } from '../utils/defaultState';
 import {
   applyScheduledPayouts,
@@ -22,6 +23,7 @@ export function EconomyProvider({ children }) {
 
   useEffect(() => {
     stateRef.current = state;
+    setSpeechLanguage(state.language || 'sv');
   }, [state]);
 
   const showNotification = useCallback((message, type = 'info', icon = '✨') => {
@@ -384,6 +386,23 @@ export function EconomyProvider({ children }) {
     showNotification('Inställningar sparade!', 'success', '⚙️');
   };
 
+  const toggleLanguage = () => {
+    playBubblePop();
+    const nextLang = state.language === 'en' ? 'sv' : 'en';
+    setSpeechLanguage(nextLang);
+    commitStateUpdate((prev) => ({ ...prev, language: nextLang }));
+    showNotification(
+      nextLang === 'en' ? 'Switched to English 🇬🇧' : 'Bytte till Svenska 🇸🇪',
+      'info',
+      nextLang === 'en' ? '🇬🇧' : '🇸🇪'
+    );
+  };
+
+  const t = useCallback(
+    (key, vars) => translate(state.language || 'sv', key, vars),
+    [state.language]
+  );
+
   const switchProfile = (profileId) => {
     if (profileId === state.activeProfileId) return;
     playBubblePop();
@@ -476,7 +495,7 @@ export function EconomyProvider({ children }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', flexDirection: 'column', gap: '16px' }}>
         <div style={{ fontSize: '72px', animation: 'piggyWiggle 0.8s infinite alternate' }}>🐷</div>
         <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 700, color: '#64748b' }}>
-          Laddar PiggyWise...
+          {translate(state.language || 'sv', 'loading')}
         </div>
       </div>
     );
@@ -500,6 +519,8 @@ export function EconomyProvider({ children }) {
         addProfile,
         deleteProfile,
         updateSettings,
+        toggleLanguage,
+        t,
         resetData,
         notification,
         dismissNotification: () => setNotification(null)

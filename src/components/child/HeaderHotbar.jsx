@@ -12,13 +12,17 @@ export function HeaderHotbar({ onOpenParentGate }) {
     switchProfile,
     wisdomStars,
     starBonus,
-    formatMoney
+    formatMoney,
+    language = 'sv',
+    toggleLanguage,
+    t
   } = useEconomy();
   const [isMuted, setIsMuted] = useState(getMuteState());
   const [isSpeechOn, setIsSpeechOn] = useState(getSpeechState());
   const [showStarInfo, setShowStarInfo] = useState(false);
 
   const { currentBadge, nextBadge, starsToNext } = getStarMilestoneProgress(wisdomStars);
+  const badgeTitle = (b) => (language === 'en' ? b.titleEn : b.titleSv);
 
   const handleSoundToggle = () => {
     playBubblePop();
@@ -30,13 +34,13 @@ export function HeaderHotbar({ onOpenParentGate }) {
     const nextState = toggleSpeech();
     setIsSpeechOn(nextState);
     if (nextState) {
-      speakNarration('Röstuppläsning är påslagen!');
+      speakNarration(t('voiceOnSpeech'));
     }
   };
 
   const handleStarClick = () => {
     playBubblePop();
-    speakNarration(`Du har ${wisdomStars} spar-stjärnor! Du får en stjärna varje gång du väljer att spara dina pengar.`);
+    speakNarration(t('starSpeech', { count: wisdomStars }));
     setShowStarInfo(true);
   };
 
@@ -76,7 +80,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
               PiggyWise
             </h1>
             <p style={{ fontSize: '13px', fontWeight: 600, color: '#64748b', margin: 0 }}>
-              {childName}s Sparbank
+              {t('bankSuffix', { name: childName })}
             </p>
             {profiles.length > 1 && (
               <div style={{ display: 'flex', gap: '4px', marginTop: '6px', flexWrap: 'wrap' }}>
@@ -115,15 +119,25 @@ export function HeaderHotbar({ onOpenParentGate }) {
               cursor: 'pointer',
               color: '#b45309'
             }}
-            title="Klicka för att se vad Spar-stjärnor betyder!"
+            title={t('starTitle')}
           >
             <span style={{ fontSize: '18px' }}>{currentBadge ? currentBadge.icon : '⭐'}</span>
             <span style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 800 }}>
               {wisdomStars}
             </span>
             <span style={{ fontSize: '11px', fontWeight: 700, opacity: 0.85 }}>
-              {currentBadge ? currentBadge.titleSv : 'Stjärnor'}
+              {currentBadge ? badgeTitle(currentBadge) : t('starsLabel')}
             </span>
+          </button>
+
+          {/* Language Toggle (SV / EN) */}
+          <button
+            onClick={toggleLanguage}
+            className="cartoon-btn btn-soft"
+            style={{ padding: '8px 12px', fontSize: '13px', borderRadius: '16px', gap: '4px' }}
+            title="Switch language / Byt språk"
+          >
+            <span style={{ fontWeight: 700 }}>{t('langToggle')}</span>
           </button>
 
           {/* Speech Read-Aloud Toggle with clear label */}
@@ -131,10 +145,9 @@ export function HeaderHotbar({ onOpenParentGate }) {
             onClick={handleSpeechToggle}
             className="cartoon-btn btn-soft"
             style={{ padding: '8px 14px', fontSize: '13px', borderRadius: '16px', gap: '6px' }}
-            title={isSpeechOn ? 'Klicka för att stänga av röstuppläsning' : 'Klicka för att sätta på röstuppläsning'}
           >
             <span>{isSpeechOn ? '🗣️' : '🔇'}</span>
-            <span style={{ fontWeight: 700 }}>Röst: {isSpeechOn ? 'På' : 'Av'}</span>
+            <span style={{ fontWeight: 700 }}>{isSpeechOn ? t('voiceOn') : t('voiceOff')}</span>
           </button>
 
           {/* Sound Effects Toggle */}
@@ -142,10 +155,9 @@ export function HeaderHotbar({ onOpenParentGate }) {
             onClick={handleSoundToggle}
             className="cartoon-btn btn-soft"
             style={{ padding: '8px 14px', fontSize: '13px', borderRadius: '16px', gap: '6px' }}
-            title={isMuted ? 'Klicka för att sätta på ljudeffekter' : 'Klicka för att stänga av ljudeffekter'}
           >
             <span>{isMuted ? '🔇' : '🔔'}</span>
-            <span style={{ fontWeight: 700 }}>Ljud: {isMuted ? 'Av' : 'På'}</span>
+            <span style={{ fontWeight: 700 }}>{isMuted ? t('soundOff') : t('soundOn')}</span>
           </button>
 
           {/* Parent Portal Gate */}
@@ -157,7 +169,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
             className="cartoon-btn btn-gold"
             style={{ padding: '10px 18px', fontSize: '13px', borderRadius: '16px' }}
           >
-            🔒 Förälder
+            {t('parentBtn')}
           </button>
         </div>
       </header>
@@ -185,17 +197,27 @@ export function HeaderHotbar({ onOpenParentGate }) {
           >
             <span style={{ fontSize: '56px' }}>{currentBadge ? currentBadge.icon : '⭐'}</span>
             <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '22px', fontWeight: 800, color: '#b45309' }}>
-              Vad är Spar-stjärnor?
+              {t('starModalTitle')}
             </h3>
             <p style={{ fontSize: '14px', color: '#475569', lineHeight: 1.5, fontWeight: 500 }}>
-              Varje gång du väljer att klicka på <strong>"JAG SPARAR! 👍"</strong> istället för att handla godis eller leksaker får du <strong>1 Spar-stjärna</strong>!
+              {t('starModalDesc')}
             </p>
             <p style={{ fontSize: '14px', color: '#047857', fontWeight: 700 }}>
-              Du har samlat ihop {wisdomStars} stjärnor. {nextBadge ? `${starsToNext} kvar till ${nextBadge.icon} ${nextBadge.titleSv}!` : 'Du har låst upp alla märken! 🌟'}
+              {t('starModalCount', { count: wisdomStars })}{' '}
+              {nextBadge
+                ? t('starModalNext', {
+                    remaining: starsToNext,
+                    icon: nextBadge.icon,
+                    title: badgeTitle(nextBadge)
+                  })
+                : t('starModalAllUnlocked')}
             </p>
             {starBonus?.enabled && (
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#92400e', background: '#fef3c7', padding: '6px 12px', borderRadius: '12px' }}>
-                🎁 Var {starBonus.everyStars}:e stjärna ger +{formatMoney(starBonus.rewardAmount)} i spargrisen!
+                {t('starModalBonus', {
+                  every: starBonus.everyStars,
+                  amount: formatMoney(starBonus.rewardAmount)
+                })}
               </div>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', width: '100%' }}>
@@ -215,7 +237,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
                       color: unlocked ? '#92400e' : '#64748b'
                     }}
                   >
-                    {badge.icon} {badge.titleSv} ({badge.stars}⭐)
+                    {badge.icon} {badgeTitle(badge)} ({badge.stars}⭐)
                   </div>
                 );
               })}
@@ -225,7 +247,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
               className="cartoon-btn btn-gold"
               style={{ width: '100%', marginTop: '6px' }}
             >
-              Jag förstår! 👍
+              {t('starModalClose')}
             </button>
           </div>
         </div>

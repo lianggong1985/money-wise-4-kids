@@ -28,7 +28,8 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
     weeklyAllowance,
     updateSettings,
     claimDreamGoal,
-    currency
+    currency,
+    t
   } = useEconomy();
   const [isEditing, setIsEditing] = useState(false);
   const [goalName, setGoalName] = useState(goal.name);
@@ -49,7 +50,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
       origin: { y: 0.6 },
       colors: ['#10b981', '#fbbf24', '#38bdf8', '#f43f5e']
     });
-    speakNarration(`Grattis! Du har sparat ihop till ${goal.name}! Dags att välja ett nytt drömmål.`);
+    speakNarration(t('goalClaimSpeech', { name: goal.name }));
     setGoalName('');
     setGoalPrice(500);
     setGoalIcon('🚲');
@@ -80,7 +81,14 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
 
   const handleReadGoal = () => {
     playBubblePop();
-    speakNarration(`Ditt drömmål är ${goal.name}. Du har sparat ${formatMoney(vaultBalance)} av ${formatMoney(goal.targetPrice)}. Det är ${percent} procent!`);
+    speakNarration(
+      t('goalSpeech', {
+        name: goal.name,
+        saved: formatMoney(vaultBalance),
+        target: formatMoney(goal.targetPrice),
+        percent
+      })
+    );
   };
 
   return (
@@ -90,10 +98,10 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
           <span style={{ fontSize: '24px' }}>🎯</span>
           <div>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 700, color: '#1e293b' }}>
-              Mitt Stora Drömmål
+              {t('goalTitle')}
             </h2>
             <p style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>
-              Här sparar du till något du verkligen längtar efter
+              {t('goalSubtitle')}
             </p>
           </div>
         </div>
@@ -103,9 +111,8 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
             onClick={handleReadGoal}
             className="cartoon-btn btn-soft"
             style={{ padding: '8px 12px', fontSize: '14px', borderRadius: '12px' }}
-            title="Lyssna på målet"
           >
-            🔊 Lyssna
+            {t('listenBtn')}
           </button>
           <button
             onClick={() => {
@@ -118,7 +125,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
             className="cartoon-btn btn-soft"
             style={{ padding: '8px 14px', fontSize: '13px', borderRadius: '12px' }}
           >
-            {isEditing ? '✕ Avbryt' : '✏️ Ändra Drömmål'}
+            {isEditing ? t('cancelBtn') : t('editGoalBtn')}
           </button>
         </div>
       </div>
@@ -126,13 +133,13 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
       {isEditing ? (
         <form onSubmit={handleSave} style={{ background: '#f8fafc', border: '2px solid #e2e8f0', padding: '20px', borderRadius: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#0369a1' }}>
-            Välj vad du vill spara till:
+            {t('goalFormTitle')}
           </h3>
 
           {/* Goal Icon Selector */}
           <div>
             <label style={{ fontSize: '13px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '8px' }}>
-              1. Välj en bild för ditt mål:
+              {t('goalFormStep1')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: '8px' }}>
               {POPULAR_GOAL_ICONS.map((item) => (
@@ -168,20 +175,20 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
             <div>
               <label style={{ fontSize: '13px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                2. Vad heter målet?
+                {t('goalFormStep2')}
               </label>
               <input
                 type="text"
                 className="cartoon-input"
                 value={goalName}
                 onChange={(e) => setGoalName(e.target.value)}
-                placeholder="t.ex. Ny Cykel, LEGO Rymdraket, Nintendo Switch"
+                placeholder="t.ex. Ny Cykel, LEGO, Nintendo Switch"
               />
             </div>
 
             <div>
               <label style={{ fontSize: '13px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                3. Hur mycket kostar den? ({currency?.symbol || 'kr'})
+                {t('goalFormStep3', { symbol: currency?.symbol || 'kr' })}
               </label>
               <input
                 type="number"
@@ -196,7 +203,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
 
           <div style={{ display: 'flex', gap: '10px' }}>
             <button type="submit" className="cartoon-btn btn-green" style={{ padding: '12px 24px', fontSize: '15px' }}>
-              💾 Spara mitt nya Drömmål
+              {t('goalSaveBtn')}
             </button>
             <button 
               type="button" 
@@ -204,7 +211,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
               className="cartoon-btn btn-soft" 
               style={{ padding: '12px 20px', fontSize: '14px' }}
             >
-              Avbryt
+              {t('goalCancel')}
             </button>
           </div>
         </form>
@@ -232,7 +239,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
                   {goal.name}
                 </h3>
                 <p style={{ fontSize: '14px', fontWeight: 600, color: '#15803d', marginTop: '2px' }}>
-                  Målpris: <strong>{formatMoney(goal.targetPrice)}</strong>
+                  {t('goalTargetPrice')} <strong>{formatMoney(goal.targetPrice)}</strong>
                 </p>
               </div>
             </div>
@@ -242,11 +249,11 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
                 {formatMoney(vaultBalance)}
               </div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#166534' }}>
-                Sparat i drömmålet ✨
+                {t('goalSavedLabel')}
               </div>
               {goalInterest?.enabled && (
                 <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857', marginTop: '4px' }}>
-                  🌱 +{goalInterest.ratePercent}% sparränta / vecka
+                  {t('goalInterestBadge', { rate: goalInterest.ratePercent })}
                 </div>
               )}
             </div>
@@ -255,11 +262,11 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
           {/* Milestone Progress Bar */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 700, color: '#166534', marginBottom: '8px' }}>
-              <span>Framsteg: {percent}% klart</span>
+              <span>{t('goalProgress', { percent })}</span>
               {isComplete ? (
-                <span style={{ color: '#047857', fontWeight: 900 }}>🎉 MÅLET ÄR UPPNÅTT! DU KAN KÖPA DEN!</span>
+                <span style={{ color: '#047857', fontWeight: 900 }}>{t('goalCompleteBanner')}</span>
               ) : (
-                <span>{formatMoney(remaining)} kvar (~{weeksLeft} veckor med veckopeng)</span>
+                <span>{t('goalRemaining', { remaining: formatMoney(remaining), weeks: weeksLeft })}</span>
               )}
             </div>
 
@@ -276,7 +283,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
                 className="cartoon-btn btn-gold"
                 style={{ width: '100%', fontSize: '17px', padding: '16px' }}
               >
-                🏆 Hämta mitt drömmål & välj nästa!
+                {t('goalClaimBtn')}
               </button>
             )}
             <button
@@ -287,7 +294,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
               className="cartoon-btn btn-green"
               style={{ flex: 1, minWidth: '180px', fontSize: '15px', padding: '16px' }}
             >
-              📥 Spara mynt i drömmålet
+              {t('goalDepositBtn')}
             </button>
             <button
               onClick={() => {
@@ -297,7 +304,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
               className="cartoon-btn btn-soft"
               style={{ flex: 1, minWidth: '180px', fontSize: '15px', padding: '16px' }}
             >
-              📤 Ta ut till spargrisen
+              {t('goalWithdrawBtn')}
             </button>
           </div>
         </div>
@@ -319,7 +326,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '20px' }}>🏆</span>
             <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#92400e', margin: 0 }}>
-              Troféhylla ({achievedGoals.length} uppnådda drömmål)
+              {t('trophyTitle', { count: achievedGoals.length })}
             </h3>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>

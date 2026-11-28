@@ -1,5 +1,6 @@
 import React from 'react';
 import { playCoinJingle } from '../../utils/soundEffects';
+import { useEconomy } from '../../context/EconomyContext';
 
 // Shiny Golden Coin (1 coin = coinValue in active currency)
 export function GoldenCoin({ 
@@ -10,6 +11,7 @@ export function GoldenCoin({
   onClick = null,
   className = '' 
 }) {
+  const { t } = useEconomy();
   const sizeMap = {
     sm: { width: 34, height: 34, fontSize: 10, borderWidth: 2 },
     md: { width: 48, height: 48, fontSize: 13, borderWidth: 3 },
@@ -37,7 +39,7 @@ export function GoldenCoin({
         borderWidth: `${config.borderWidth}px`,
         cursor: interactive ? 'pointer' : 'default'
       }}
-      title={`Guldmynt (${value} ${symbol}) — Klicka för att plinga!`}
+      title={t('coinTitle', { value, symbol })}
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
         <span style={{ fontSize: `${config.fontSize * 0.7}px`, opacity: 0.85, fontWeight: 700 }}>👑</span>
@@ -49,6 +51,7 @@ export function GoldenCoin({
 
 // Visual Coin Tray / Display showing exact number of coins
 export function CoinTray({ balance = 40, coinValue = 10, symbol = 'kr' }) {
+  const { t } = useEconomy();
   const safeCoinValue = Math.max(1, Number(coinValue) || 10);
   const total = Math.max(0, Number(balance) || 0);
   const fullCoins = Math.floor(total / safeCoinValue);
@@ -71,7 +74,7 @@ export function CoinTray({ balance = 40, coinValue = 10, symbol = 'kr' }) {
       >
         {fullCoins === 0 && remainder === 0 ? (
           <div style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 600 }}>
-            Spargrisen är tom. Spara några mynt!
+            {t('coinTrayEmpty')}
           </div>
         ) : (
           <>
@@ -90,13 +93,13 @@ export function CoinTray({ balance = 40, coinValue = 10, symbol = 'kr' }) {
             {/* Extra indicator if many coins */}
             {fullCoins > 20 && (
               <span style={{ fontSize: '13px', fontWeight: 800, color: '#b45309' }}>
-                +{fullCoins - 20} guldmynt till!
+                {t('coinTrayMore', { count: fullCoins - 20 })}
               </span>
             )}
 
             {/* Remainder coin */}
             {remainder > 0 && (
-              <div title={`${remainder} ${symbol} småmynt`}>
+              <div title={`${remainder} ${symbol}`}>
                 <GoldenCoin value={remainder} symbol={symbol} size="sm" interactive={true} />
               </div>
             )}
@@ -105,8 +108,8 @@ export function CoinTray({ balance = 40, coinValue = 10, symbol = 'kr' }) {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px', fontSize: '12px', fontWeight: 600, color: '#b45309' }}>
-        <span>🪙 1 guldmynt = {safeCoinValue} {symbol} ({fullCoins} st mynt)</span>
-        <span style={{ color: '#64748b' }}>Tryck på mynten för att höra dem plinga! 🎵</span>
+        <span>{t('coinTrayFooter', { coinValue: safeCoinValue, symbol, count: fullCoins })}</span>
+        <span style={{ color: '#64748b' }}>{t('coinTrayHint')}</span>
       </div>
     </div>
   );

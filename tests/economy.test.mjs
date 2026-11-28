@@ -11,6 +11,7 @@ import {
   syncActiveProfileToRoot,
   updateActiveProfileState
 } from '../src/utils/profileHelpers.js';
+import { STRINGS, getSpeechLocale, translate } from '../src/utils/i18n.js';
 
 test('calculateDueAllowances returns 0 when disabled or amount <= 0', () => {
   const disabled = calculateDueAllowances(
@@ -127,4 +128,13 @@ test('normalizeEconomyState migrates legacy single-child JSON and syncs profile 
   const switched = syncActiveProfileToRoot({ ...withSecond, activeProfileId: 'profile-2' });
   assert.equal(switched.childName, 'Alice');
   assert.equal(switched.walletBalance, 120);
+});
+
+test('i18n dictionaries have matching keys and interpolate placeholders', () => {
+  const svKeys = Object.keys(STRINGS.sv).sort();
+  const enKeys = Object.keys(STRINGS.en).sort();
+  assert.deepEqual(svKeys, enKeys);
+  assert.equal(getSpeechLocale('sv'), 'sv-SE');
+  assert.equal(getSpeechLocale('en'), 'en-US');
+  assert.equal(translate('en', 'bankSuffix', { name: 'Leo' }), "Leo's Bank");
 });

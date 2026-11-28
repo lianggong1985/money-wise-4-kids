@@ -3,7 +3,7 @@ import { useEconomy } from '../../context/EconomyContext';
 import { playBubblePop, speakNarration } from '../../utils/soundEffects';
 
 export function ChoreBoard() {
-  const { chores = [], choreRequests = [], formatMoney, requestChoreCompletion } = useEconomy();
+  const { chores = [], choreRequests = [], formatMoney, requestChoreCompletion, t } = useEconomy();
 
   if (chores.length === 0) return null;
 
@@ -12,7 +12,7 @@ export function ChoreBoard() {
   const handleRequest = (chore) => {
     const ok = requestChoreCompletion(chore);
     if (ok) {
-      speakNarration(`Bra jobbat med ${chore.label}! Nu får en vuxen godkänna.`);
+      speakNarration(t('choreSpeech', { label: chore.label }));
     }
   };
 
@@ -23,10 +23,10 @@ export function ChoreBoard() {
           <span style={{ fontSize: '24px' }}>🧹</span>
           <div>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-              Tjäna Extra Mynt (Sysslor)
+              {t('choreBoardTitle')}
             </h2>
             <p style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>
-              Hjälp till hemma och säg till när du är klar!
+              {t('choreBoardSubtitle')}
             </p>
           </div>
         </div>
@@ -42,7 +42,7 @@ export function ChoreBoard() {
               border: '1px solid #fde68a'
             }}
           >
-            ⏳ {choreRequests.length} väntar på godkännande
+            {t('chorePendingBadge', { count: choreRequests.length })}
           </span>
         )}
       </div>
@@ -92,7 +92,7 @@ export function ChoreBoard() {
                   cursor: isPending ? 'default' : 'pointer'
                 }}
               >
-                {isPending ? '⏳ Väntar på förälder' : '🙋 Jag är klar!'}
+                {isPending ? t('choreWaitingBtn') : t('choreDoneBtn')}
               </button>
             </div>
           );

@@ -3,7 +3,7 @@ import { useEconomy } from '../../context/EconomyContext';
 import { playBubblePop } from '../../utils/soundEffects';
 
 export function VaultTransferModal({ mode, isOpen, onClose }) {
-  const { walletBalance, vaultBalance, formatMoney, goal, currency, depositToVault, withdrawFromVault } = useEconomy();
+  const { walletBalance, vaultBalance, formatMoney, goal, currency, depositToVault, withdrawFromVault, t } = useEconomy();
   const [amountStr, setAmountStr] = useState('20');
   const symbol = currency?.symbol || 'kr';
 
@@ -55,7 +55,7 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ fontSize: '28px' }}>{isDeposit ? '📥' : '📤'}</span>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-              {isDeposit ? `Spara till ${goal.name}` : 'Ta ut till Spargrisen'}
+              {isDeposit ? t('vaultDepositTitle', { goal: goal.name }) : t('vaultWithdrawTitle')}
             </h2>
           </div>
           <button
@@ -73,13 +73,13 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, color: '#64748b' }}>
-              <span>Tillgängligt att flytta:</span>
+              <span>{t('vaultAvailable')}</span>
               <strong style={{ color: '#059669' }}>{formatMoney(maxAvailable)}</strong>
             </div>
 
             <div>
               <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                Hur mycket vill du flytta? ({symbol})
+                {t('vaultAmountLabel', { symbol })}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input
@@ -133,7 +133,7 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
             className={`cartoon-btn ${isDeposit ? 'btn-green' : 'btn-blue'}`}
             style={{ padding: '16px', fontSize: '16px', opacity: isValid ? 1 : 0.5 }}
           >
-            {isDeposit ? '📥 Lägg mynten i målet' : '📤 Flytta till spargrisen'}
+            {isDeposit ? t('vaultDepositBtn') : t('vaultWithdrawBtn')}
           </button>
         </form>
       </div>

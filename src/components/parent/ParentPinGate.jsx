@@ -3,7 +3,7 @@ import { useEconomy } from '../../context/EconomyContext';
 import { playBubblePop } from '../../utils/soundEffects';
 
 export function ParentPinGate({ isOpen, onSuccess, onClose }) {
-  const { parentPin } = useEconomy();
+  const { parentPin, t } = useEconomy();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [showMathFallback, setShowMathFallback] = useState(false);
@@ -94,7 +94,7 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🔒</span>
             <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#1e293b' }}>
-              Föräldralås
+              {t('parentLockTitle')}
             </h2>
           </div>
           <button
@@ -109,7 +109,7 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
         {showMathFallback ? (
           <form onSubmit={handleMathSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <p style={{ fontSize: '13px', color: '#64748b', textAlign: 'center', fontWeight: 600 }}>
-              Svara på frågan för att logga in som förälder:
+              {t('parentMathPrompt')}
             </p>
             <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '22px', color: '#0284c7', textAlign: 'center', fontWeight: 800 }}>
               {MATH_QUESTION}
@@ -119,17 +119,17 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
               className="cartoon-input"
               value={mathAnswer}
               onChange={(e) => setMathAnswer(e.target.value)}
-              placeholder="Svar..."
+              placeholder="..."
               autoFocus
               style={{ textAlign: 'center', fontSize: '22px' }}
             />
             {error && (
               <div style={{ color: '#ef4444', fontSize: '12px', textAlign: 'center', fontWeight: 700 }}>
-                Fel svar. Försök igen.
+                {t('parentMathWrong')}
               </div>
             )}
             <button type="submit" className="cartoon-btn btn-gold" style={{ marginTop: '6px' }}>
-              Öppna föräldraläge
+              {t('parentMathSubmit')}
             </button>
             <button
               type="button"
@@ -139,13 +139,13 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
               }}
               style={{ background: 'none', border: 'none', color: '#64748b', fontSize: '12px', cursor: 'pointer', marginTop: '6px' }}
             >
-              ← Tillbaka till 4-siffrig PIN
+              {t('parentBackToPin')}
             </button>
           </form>
         ) : (
           <>
             <p style={{ fontSize: '13px', color: '#64748b', textAlign: 'center', fontWeight: 600 }}>
-              Ange 4-siffrig PIN (Standard: <strong>1234</strong>)
+              {t('parentPinPrompt')}
             </p>
 
             {/* PIN Dots */}
@@ -167,7 +167,7 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
 
             {error && (
               <div style={{ color: '#ef4444', fontSize: '12px', fontWeight: 700 }}>
-                Fel PIN-kod! Försök igen.
+                {t('parentPinWrong')}
               </div>
             )}
 
@@ -227,7 +227,7 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
               }}
               style={{ background: 'none', border: 'none', color: '#0284c7', fontSize: '12px', fontWeight: 600, cursor: 'pointer', marginTop: '4px' }}
             >
-              Glömt PIN? Lös mattefrågan
+              {t('parentPinForgot')}
             </button>
           </>
         )}
