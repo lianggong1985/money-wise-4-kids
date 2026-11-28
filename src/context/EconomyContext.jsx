@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { loadEconomyState, saveEconomyState, resetToCleanState, CLEAN_STATE } from '../utils/storage';
 import { playBubblePop, playCoinJingle, playJoyfulFanfare, playPiggySqueak } from '../utils/soundEffects';
+import { formatCurrencyAmount } from '../utils/economyHelpers';
+import { createCleanProfile } from '../utils/defaultState';
 import {
-  calculateDueAllowances,
-  calculateDueGoalInterest,
-  formatCurrencyAmount
-} from '../utils/economyHelpers';
+  applyScheduledPayouts,
+  syncActiveProfileToRoot,
+  updateActiveProfileState
+} from '../utils/profileHelpers';
 
 const EconomyContext = createContext(null);
 
@@ -39,13 +41,7 @@ export function EconomyProvider({ children }) {
 
   const commitStateUpdate = useCallback((updater) => {
     hasPendingSaveRef.current = true;
-    setState((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      return {
-        ...next,
-        lastUpdated: Date.now()
-      };
-    });
+    setState((prev) => updateActiveProfileState(prev, updater));
   }, []);
 
   // Load state from server on mount and apply any due weekly allowance & savings interest
@@ -54,63 +50,14 @@ export function EconomyProvider({ children }) {
     loadEconomyState().then((loaded) => {
       if (!active) return;
 
-      const now = new Date();
-      let nextState = { ...loaded };
-      const newTransactions = [];
-      const notices = [];
-
-      const due = calculateDueAllowances(nextState.weeklyAllowance, now);
-      if (due.count > 0) {
-        nextState = {
-          ...nextState,
-          walletBalance: nextState.walletBalance + due.totalAmount,
-          weeklyAllowance: {
-            ...nextState.weeklyAllowance,
-            lastPayoutDate: due.newLastPayoutDate
-          }
-        };
-        newTransactions.push({
-          id: `tx-allowance-${Date.now()}`,
-          date: now.toISOString(),
-          type: 'allowance',
-          amount: due.totalAmount,
-          note: `Veckopeng (+${due.count} vecka${due.count > 1 ? 'r' : ''})`,
-          icon: '🎁'
-        });
-        notices.push(`Veckopengen har kommit! +${formatCurrencyAmount(due.totalAmount, nextState.currency)}`);
-      }
-
-      const dueInterest = calculateDueGoalInterest(nextState.vaultBalance, nextState.goalInterest, now);
-      if (dueInterest.totalInterest > 0) {
-        nextState = {
-          ...nextState,
-          vaultBalance: nextState.vaultBalance + dueInterest.totalInterest,
-          goalInterest: {
-            ...nextState.goalInterest,
-            lastInterestDate: dueInterest.newLastInterestDate
-          }
-        };
-        newTransactions.push({
-          id: `tx-interest-${Date.now() + 1}`,
-          date: now.toISOString(),
-          type: 'savings_interest',
-          amount: dueInterest.totalInterest,
-          note: `Sparränta i drömmålet (+${dueInterest.weeks} vecka${dueInterest.weeks > 1 ? 'r' : ''})`,
-          icon: '🌱'
-        });
-        notices.push(`Sparränta! +${formatCurrencyAmount(dueInterest.totalInterest, nextState.currency)} i drömmålet`);
-      }
-
-      if (newTransactions.length > 0) {
-        nextState = {
-          ...nextState,
-          transactions: [...newTransactions, ...nextState.transactions],
-          lastUpdated: Date.now()
-        };
+      const { state: processed, changed, notices } = applyScheduledPayouts(loaded, new Date());
+      if (changed) {
         hasPendingSaveRef.current = true;
-        setState(nextState);
-        playCoinJingle();
-        showNotification(notices.join(' • '), 'success', '🎁');
+        setState(processed);
+        if (notices.length > 0) {
+          playCoinJingle();
+          showNotification(notices.join(' • '), 'success', '🎁');
+        }
       } else {
         setState(loaded);
       }
@@ -437,6 +384,62 @@ export function EconomyProvider({ children }) {
     showNotification('Inställningar sparade!', 'success', '⚙️');
   };
 
+  const switchProfile = (profileId) => {
+    if (profileId === state.activeProfileId) return;
+    playBubblePop();
+    hasPendingSaveRef.current = true;
+    setState((prev) => {
+      const target = (prev.profiles || []).find((p) => p.id === profileId);
+      if (!target) return prev;
+      return syncActiveProfileToRoot({
+        ...prev,
+        activeProfileId: target.id,
+        lastUpdated: Date.now()
+      });
+    });
+    const nextProfile = (state.profiles || []).find((p) => p.id === profileId);
+    if (nextProfile) {
+      showNotification(`Bytte till ${nextProfile.childName}s sparbank`, 'info', nextProfile.avatar || '🐷');
+    }
+  };
+
+  const addProfile = (name, avatar = '🦁') => {
+    const trimmed = (name || '').trim();
+    if (!trimmed) return null;
+    playBubblePop();
+    const newProfile = createCleanProfile(trimmed, `profile-${Date.now()}`, avatar);
+    hasPendingSaveRef.current = true;
+    setState((prev) =>
+      syncActiveProfileToRoot({
+        ...prev,
+        profiles: [...(prev.profiles || []), newProfile],
+        activeProfileId: newProfile.id,
+        lastUpdated: Date.now()
+      })
+    );
+    showNotification(`Skapade sparbank för ${trimmed}!`, 'success', avatar);
+    return newProfile.id;
+  };
+
+  const deleteProfile = (profileId) => {
+    if ((state.profiles || []).length <= 1) return;
+    playBubblePop();
+    hasPendingSaveRef.current = true;
+    setState((prev) => {
+      const remaining = (prev.profiles || []).filter((p) => p.id !== profileId);
+      if (remaining.length === 0) return prev;
+      const nextActiveId =
+        prev.activeProfileId === profileId ? remaining[0].id : prev.activeProfileId;
+      return syncActiveProfileToRoot({
+        ...prev,
+        profiles: remaining,
+        activeProfileId: nextActiveId,
+        lastUpdated: Date.now()
+      });
+    });
+    showNotification('Tog bort profil', 'info', '🗑️');
+  };
+
   const resetData = async () => {
     const clean = await resetToCleanState();
     hasPendingSaveRef.current = false;
@@ -493,6 +496,9 @@ export function EconomyProvider({ children }) {
         parentAdjustBalance,
         requestChoreCompletion,
         resolveChoreRequest,
+        switchProfile,
+        addProfile,
+        deleteProfile,
         updateSettings,
         resetData,
         notification,

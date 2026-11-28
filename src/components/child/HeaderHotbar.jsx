@@ -4,7 +4,16 @@ import { toggleMute, getMuteState, toggleSpeech, getSpeechState, playBubblePop, 
 import { STAR_MILESTONES, getStarMilestoneProgress } from '../../utils/economyHelpers';
 
 export function HeaderHotbar({ onOpenParentGate }) {
-  const { childName, wisdomStars, starBonus, formatMoney } = useEconomy();
+  const {
+    childName,
+    avatar = '🐷',
+    profiles = [],
+    activeProfileId,
+    switchProfile,
+    wisdomStars,
+    starBonus,
+    formatMoney
+  } = useEconomy();
   const [isMuted, setIsMuted] = useState(getMuteState());
   const [isSpeechOn, setIsSpeechOn] = useState(getSpeechState());
   const [showStarInfo, setShowStarInfo] = useState(false);
@@ -60,7 +69,7 @@ export function HeaderHotbar({ onOpenParentGate }) {
               boxShadow: '0 4px 10px rgba(244, 63, 94, 0.2)'
             }}
           >
-            🐷
+            {avatar}
           </div>
           <div>
             <h1 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '22px', fontWeight: 700, color: '#1e293b', margin: 0, lineHeight: 1.1 }}>
@@ -69,6 +78,25 @@ export function HeaderHotbar({ onOpenParentGate }) {
             <p style={{ fontSize: '13px', fontWeight: 600, color: '#64748b', margin: 0 }}>
               {childName}s Sparbank
             </p>
+            {profiles.length > 1 && (
+              <div style={{ display: 'flex', gap: '4px', marginTop: '6px', flexWrap: 'wrap' }}>
+                {profiles.map((p) => {
+                  const isActive = p.id === activeProfileId;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => switchProfile(p.id)}
+                      className={`cartoon-btn ${isActive ? 'btn-blue' : 'btn-soft'}`}
+                      style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '999px' }}
+                    >
+                      <span>{p.avatar || '🐷'}</span>
+                      <span>{p.childName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

@@ -6,6 +6,11 @@ import {
   formatCurrencyAmount,
   getStarMilestoneProgress
 } from '../src/utils/economyHelpers.js';
+import {
+  normalizeEconomyState,
+  syncActiveProfileToRoot,
+  updateActiveProfileState
+} from '../src/utils/profileHelpers.js';
 
 test('calculateDueAllowances returns 0 when disabled or amount <= 0', () => {
   const disabled = calculateDueAllowances(
@@ -90,4 +95,36 @@ test('calculateDueGoalInterest compounds weekly interest when enabled', () => {
     now
   );
   assert.equal(disabled.totalInterest, 0);
+});
+
+test('normalizeEconomyState migrates legacy single-child JSON and syncs profile switches', () => {
+  const legacy = {
+    childName: 'Bocheng',
+    walletBalance: 600,
+    vaultBalance: 80,
+    goal: { name: 'Resa', targetPrice: 1000, icon: '🚀' },
+    currency: { symbol: 'kr', coinValue: 20, position: 'suffix' },
+    parentPin: '0908'
+  };
+  const normalized = normalizeEconomyState(legacy);
+  assert.equal(normalized.profiles.length, 1);
+  assert.equal(normalized.profiles[0].childName, 'Bocheng');
+  assert.equal(normalized.walletBalance, 600);
+  assert.equal(normalized.currency.coinValue, 20);
+
+  const withSecond = updateActiveProfileState(
+    {
+      ...normalized,
+      profiles: [
+        ...normalized.profiles,
+        { ...normalized.profiles[0], id: 'profile-2', childName: 'Alice', walletBalance: 120 }
+      ]
+    },
+    (prev) => ({ ...prev, walletBalance: 650 })
+  );
+  assert.equal(withSecond.profiles[0].walletBalance, 650);
+
+  const switched = syncActiveProfileToRoot({ ...withSecond, activeProfileId: 'profile-2' });
+  assert.equal(switched.childName, 'Alice');
+  assert.equal(switched.walletBalance, 120);
 });

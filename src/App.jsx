@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { EconomyProvider } from './context/EconomyContext';
+import { EconomyProvider, useEconomy } from './context/EconomyContext';
 import { HeaderHotbar } from './components/child/HeaderHotbar';
 import { PiggyWalletCard } from './components/child/PiggyWalletCard';
 import { QuickPictureTreats } from './components/child/QuickPictureTreats';
@@ -13,6 +13,7 @@ import { ParentDashboard } from './components/parent/ParentDashboard';
 import { ToastNotification } from './components/common/ToastNotification';
 
 function MainApp() {
+  const { activeProfileId } = useEconomy();
   const [isParentView, setIsParentView] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [selectedTreat, setSelectedTreat] = useState(null);
@@ -40,7 +41,7 @@ function MainApp() {
       <ToastNotification />
 
       {isParentView ? (
-        <ParentDashboard onExit={() => setIsParentView(false)} />
+        <ParentDashboard key={activeProfileId} onExit={() => setIsParentView(false)} />
       ) : (
         <>
           <HeaderHotbar onOpenParentGate={() => setIsPinModalOpen(true)} />
@@ -56,6 +57,7 @@ function MainApp() {
 
           {/* Dream Goal Showcase */}
           <DreamGoalShowcase 
+            key={activeProfileId}
             onOpenDeposit={() => setIsVaultDepositOpen(true)}
             onOpenWithdraw={() => setIsVaultWithdrawOpen(true)}
           />

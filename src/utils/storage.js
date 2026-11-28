@@ -1,4 +1,5 @@
 import { createCleanState } from './defaultState';
+import { normalizeEconomyState } from './profileHelpers';
 
 // Server-side storage via /api/state endpoints
 // All devices share one single JSON database on the server
@@ -13,25 +14,7 @@ export async function loadEconomyState() {
     const res = await fetch(API_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const clean = createCleanState();
-    // Merge with clean state to fill in any missing fields
-    const state = {
-      ...clean,
-      ...data,
-      goal: { ...clean.goal, ...(data?.goal || {}) },
-      achievedGoals: Array.isArray(data?.achievedGoals) ? data.achievedGoals : [],
-      chores: Array.isArray(data?.chores) ? data.chores : clean.chores,
-      choreRequests: Array.isArray(data?.choreRequests) ? data.choreRequests : [],
-      starBonus: { ...clean.starBonus, ...(data?.starBonus || {}) },
-      weeklyAllowance: { ...clean.weeklyAllowance, ...(data?.weeklyAllowance || {}) },
-      goalInterest: { ...clean.goalInterest, ...(data?.goalInterest || {}) },
-      currency: {
-        ...clean.currency,
-        ...(data?.currency || {}),
-        coinValue: Math.max(1, parseInt(data?.currency?.coinValue, 10) || clean.currency.coinValue)
-      }
-    };
-    return state;
+    return normalizeEconomyState(data);
   } catch (err) {
     console.warn('Failed to load from server, using clean state:', err);
     return createCleanState();

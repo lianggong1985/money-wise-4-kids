@@ -5,6 +5,9 @@ import { playBubblePop } from '../../utils/soundEffects';
 export function ParentDashboard({ onExit }) {
   const {
     childName,
+    avatar = '🐷',
+    profiles = [],
+    activeProfileId,
     goal,
     weeklyAllowance,
     goalInterest = { enabled: false, ratePercent: 10 },
@@ -18,6 +21,9 @@ export function ParentDashboard({ onExit }) {
     parentPin,
     formatMoney,
     updateSettings,
+    switchProfile,
+    addProfile,
+    deleteProfile,
     parentAdjustBalance,
     resolveChoreRequest,
     resetData
@@ -56,9 +62,14 @@ export function ParentDashboard({ onExit }) {
 
   // Currency & Settings state
   const [childNameInput, setChildNameInput] = useState(childName);
+  const [childAvatarInput, setChildAvatarInput] = useState(avatar);
   const [currencySymbol, setCurrencySymbol] = useState(currency.symbol);
   const [coinValue, setCoinValue] = useState(currency.coinValue || 10);
   const [newPin, setNewPin] = useState(parentPin);
+  const [newProfileName, setNewProfileName] = useState('');
+  const [newProfileAvatar, setNewProfileAvatar] = useState('🦁');
+
+  const AVATAR_OPTIONS = ['🐷', '🦁', '🐼', '🦊', '🐰', '🦖', '🦄', '🐸'];
 
   const daysOfWeek = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
 
@@ -148,6 +159,7 @@ export function ParentDashboard({ onExit }) {
     e.preventDefault();
     updateSettings({
       childName: childNameInput,
+      avatar: childAvatarInput,
       currency: {
         ...currency,
         symbol: currencySymbol,
@@ -156,6 +168,13 @@ export function ParentDashboard({ onExit }) {
       },
       parentPin: newPin
     });
+  };
+
+  const handleAddProfile = (e) => {
+    e.preventDefault();
+    if (!newProfileName.trim()) return;
+    addProfile(newProfileName, newProfileAvatar);
+    setNewProfileName('');
   };
 
   return (
@@ -636,80 +655,168 @@ export function ParentDashboard({ onExit }) {
 
       {/* Tab 4: Valuta & PIN */}
       {activeTab === 'settings' && (
-        <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
-            System, Valuta & PIN-kod
-          </h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Barnets namn:</label>
-              <input
-                type="text"
-                className="cartoon-input"
-                value={childNameInput}
-                onChange={(e) => setChildNameInput(e.target.value)}
-              />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {/* Multi-child Profile Switcher & Manager */}
+          <div style={{ background: '#f8fafc', border: '2px solid #e2e8f0', borderRadius: '18px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>
+              👨‍👩‍👧‍👦 Barnprofiler ({profiles.length})
             </div>
-
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Valutasymbol:</label>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {profiles.map((p) => {
+                const isActive = p.id === activeProfileId;
+                return (
+                  <div
+                    key={p.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      background: isActive ? '#dbeafe' : '#ffffff',
+                      border: isActive ? '2px solid #3b82f6' : '2px solid #e2e8f0',
+                      borderRadius: '14px',
+                      padding: '6px 10px'
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => switchProfile(p.id)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '13px', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <span>{p.avatar || '🐷'}</span>
+                      <span>{p.childName}</span>
+                      <span style={{ fontSize: '11px', color: '#059669' }}>({formatMoney(p.walletBalance)})</span>
+                    </button>
+                    {profiles.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Ta bort profilen för ${p.childName}?`)) {
+                            deleteProfile(p.id);
+                          }
+                        }}
+                        style={{ background: '#fee2e2', border: 'none', borderRadius: '50%', width: '20px', height: '20px', color: '#dc2626', fontWeight: 800, fontSize: '11px', cursor: 'pointer' }}
+                        title="Ta bort profil"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <form onSubmit={handleAddProfile} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <select
                 className="cartoon-input"
-                value={currencySymbol}
-                onChange={(e) => setCurrencySymbol(e.target.value)}
+                value={newProfileAvatar}
+                onChange={(e) => setNewProfileAvatar(e.target.value)}
+                style={{ width: '76px', padding: '8px' }}
               >
-                <option value="kr">kr (Svenska Kronor - Standard)</option>
-                <option value="$">$ (USD / CAD)</option>
-                <option value="€">€ (Euro)</option>
-                <option value="£">£ (Pund)</option>
+                {AVATAR_OPTIONS.map((av) => (
+                  <option key={av} value={av}>{av}</option>
+                ))}
               </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                Myntvärde (1 guldmynt = X {currencySymbol}):
-              </label>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                className="cartoon-input"
-                value={coinValue}
-                onChange={(e) => setCoinValue(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>4-siffrig Föräldra-PIN:</label>
               <input
                 type="text"
-                maxLength={4}
                 className="cartoon-input"
-                value={newPin}
-                onChange={(e) => setNewPin(e.target.value)}
+                value={newProfileName}
+                onChange={(e) => setNewProfileName(e.target.value)}
+                placeholder="Nytt barns namn..."
+                style={{ flex: 1, minWidth: '160px', padding: '8px 12px' }}
               />
+              <button type="submit" className="cartoon-btn btn-blue" style={{ padding: '10px 14px', fontSize: '13px' }}>
+                + Lägg till barn
+              </button>
+            </form>
+          </div>
+
+          <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
+              System, Valuta & PIN-kod
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Barnets namn:</label>
+                <input
+                  type="text"
+                  className="cartoon-input"
+                  value={childNameInput}
+                  onChange={(e) => setChildNameInput(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Barnets avatar:</label>
+                <select
+                  className="cartoon-input"
+                  value={childAvatarInput}
+                  onChange={(e) => setChildAvatarInput(e.target.value)}
+                >
+                  {AVATAR_OPTIONS.map((av) => (
+                    <option key={av} value={av}>{av}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Valutasymbol:</label>
+                <select
+                  className="cartoon-input"
+                  value={currencySymbol}
+                  onChange={(e) => setCurrencySymbol(e.target.value)}
+                >
+                  <option value="kr">kr (Svenska Kronor - Standard)</option>
+                  <option value="$">$ (USD / CAD)</option>
+                  <option value="€">€ (Euro)</option>
+                  <option value="£">£ (Pund)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  Myntvärde (1 guldmynt = X {currencySymbol}):
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  className="cartoon-input"
+                  value={coinValue}
+                  onChange={(e) => setCoinValue(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>4-siffrig Föräldra-PIN:</label>
+                <input
+                  type="text"
+                  maxLength={4}
+                  className="cartoon-input"
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap', gap: '10px' }}>
-            <button type="submit" className="cartoon-btn btn-green">
-              💾 Spara Inställningar
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap', gap: '10px' }}>
+              <button type="submit" className="cartoon-btn btn-green">
+                💾 Spara Inställningar
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm('Vill du återställa alla saldon och mål till standard-demo?')) {
-                  resetData();
-                }
-              }}
-              className="cartoon-btn btn-pink"
-            >
-              🔄 Återställ Demo-data
-            </button>
-          </div>
-        </form>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('Vill du återställa alla saldon och mål till standard-demo?')) {
+                    resetData();
+                  }
+                }}
+                className="cartoon-btn btn-pink"
+              >
+                🔄 Återställ Demo-data
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );
