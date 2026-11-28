@@ -1,0 +1,17 @@
+{
+  "name": "MineMoney — Child Allowance & Spending Decision Simulator",
+  "short_name": "MineMoney",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121214",
+  "theme_color": "#10b981",
+  "description": "Minecraft-themed child allowance manager and opportunity-cost spending simulator.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

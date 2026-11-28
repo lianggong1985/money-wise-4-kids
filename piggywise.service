@@ -1,0 +1,14 @@
+[Unit]
+Description=PiggyWise Child Allowance Web App Dev Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/liang/Documents/random-projects
+Environment=PATH=/home/liang/.nvm/versions/node/v26.10.0/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/liang/.nvm/versions/node/v26.10.0/bin/npm run dev -- --host --port 5173
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

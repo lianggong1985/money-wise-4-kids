@@ -1,0 +1,116 @@
+{
+  "childName": "Bocheng Gong",
+  "walletBalance": 600,
+  "vaultBalance": 80,
+  "goal": {
+    "name": "Resa ",
+    "targetPrice": 1000,
+    "icon": "🚀"
+  },
+  "weeklyAllowance": {
+    "amount": 100,
+    "dayOfWeek": 0,
+    "enabled": true,
+    "lastPayoutDate": "2026-10-31T22:00:00.000Z"
+  },
+  "currency": {
+    "symbol": "kr",
+    "code": "SEK",
+    "coinValue": 10,
+    "position": "suffix"
+  },
+  "anchorTreats": [
+    {
+      "id": "candy",
+      "name": "Klubba / Godis",
+      "price": 5,
+      "icon": "🍭",
+      "bg": "#ffebee",
+      "color": "#e53935"
+    },
+    {
+      "id": "icecream",
+      "name": "Glass",
+      "price": 20,
+      "icon": "🍦",
+      "bg": "#fff8e1",
+      "color": "#f57f17"
+    },
+    {
+      "id": "toy",
+      "name": "Liten Leksak",
+      "price": 50,
+      "icon": "🧸",
+      "bg": "#e8f5e9",
+      "color": "#2e7d32"
+    },
+    {
+      "id": "game",
+      "name": "Spel / Robux",
+      "price": 100,
+      "icon": "🎮",
+      "bg": "#e1f5fe",
+      "color": "#0277bd"
+    },
+    {
+      "id": "cinema",
+      "name": "Bio / Nöje",
+      "price": 120,
+      "icon": "🍿",
+      "bg": "#f3e5f5",
+      "color": "#7b1fa2"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-allowance-1794059826675",
+      "date": "2026-11-07T13:57:06.675Z",
+      "type": "allowance",
+      "amount": 400,
+      "note": "Veckopeng (+4 veckar)",
+      "icon": "🎁"
+    },
+    {
+      "id": "tx-allowance-1791099390827",
+      "date": "2026-10-04T07:36:30.827Z",
+      "type": "allowance",
+      "amount": 100,
+      "note": "Veckopeng (+1 vecka)",
+      "icon": "🎁"
+    },
+    {
+      "id": "tx-1791040993391",
+      "date": "2026-10-03T15:23:13.391Z",
+      "type": "parent_bonus",
+      "amount": 100,
+      "note": "Direktutbetalning av veckopeng",
+      "icon": "🌟"
+    },
+    {
+      "id": "tx-1791034604156",
+      "date": "2026-10-03T13:36:44.156Z",
+      "type": "vault_deposit",
+      "amount": 80,
+      "note": "Lagt i Drömmålet (Resa )",
+      "icon": "🎯"
+    },
+    {
+      "id": "tx-1791034553069",
+      "date": "2026-10-03T13:35:53.069Z",
+      "type": "spend",
+      "amount": 20,
+      "note": "Glass",
+      "icon": "🍦"
+    },
+    {
+      "id": "tx-1790459804368",
+      "date": "2026-09-26T21:56:44.368Z",
+      "type": "parent_bonus",
+      "amount": 100,
+      "note": "Direktutbetalning av veckopeng",
+      "icon": "🌟"
+    }
+  ],
+  "wisdomStars": 0,
+  "parentPin": "0908"
+}

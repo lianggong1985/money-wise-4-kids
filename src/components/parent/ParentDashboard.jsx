@@ -1,0 +1,485 @@
+import React, { useState } from 'react';
+import { useEconomy } from '../../context/EconomyContext';
+import { playBubblePop } from '../../utils/soundEffects';
+
+export function ParentDashboard({ onExit }) {
+  const {
+    childName,
+    weeklyAllowance,
+    currency,
+    anchorTreats,
+    walletBalance,
+    vaultBalance,
+    parentPin,
+    formatMoney,
+    updateSettings,
+    parentAdjustBalance,
+    resetData
+  } = useEconomy();
+
+  const [activeTab, setActiveTab] = useState('allowance');
+
+  // Allowance form state
+  const [allowanceAmount, setAllowanceAmount] = useState(weeklyAllowance.amount);
+  const [allowanceEnabled, setAllowanceEnabled] = useState(weeklyAllowance.enabled);
+  const [allowanceDay, setAllowanceDay] = useState(weeklyAllowance.dayOfWeek);
+
+  // Manual adjustment state
+  const [adjustAmount, setAdjustAmount] = useState('20');
+  const [adjustReason, setAdjustReason] = useState('Städat rummet och hjälpt till');
+  const [adjustTarget, setAdjustTarget] = useState('wallet');
+
+  // Treat creator state
+  const [newTreatName, setNewTreatName] = useState('');
+  const [newTreatPrice, setNewTreatPrice] = useState('15');
+  const [newTreatIcon, setNewTreatIcon] = useState('⭐');
+
+  // Currency & Settings state
+  const [childNameInput, setChildNameInput] = useState(childName);
+  const [currencySymbol, setCurrencySymbol] = useState(currency.symbol);
+  const [coinValue, setCoinValue] = useState(currency.coinValue || 5);
+  const [newPin, setNewPin] = useState(parentPin);
+
+  const daysOfWeek = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
+
+  const handleSaveAllowance = (e) => {
+    e.preventDefault();
+    updateSettings({
+      weeklyAllowance: {
+        ...weeklyAllowance,
+        amount: parseFloat(allowanceAmount) || 0,
+        enabled: allowanceEnabled,
+        dayOfWeek: parseInt(allowanceDay, 10)
+      }
+    });
+  };
+
+  const handleInstantPayout = () => {
+    parentAdjustBalance(weeklyAllowance.amount, 'Direktutbetalning av veckopeng', 'wallet');
+  };
+
+  const handleQuickChore = (amount, label) => {
+    parentAdjustBalance(amount, label, 'wallet');
+  };
+
+  const handleCustomAdjust = (isAdd) => {
+    const val = parseFloat(adjustAmount);
+    if (!val || val <= 0) return;
+    const finalAmount = isAdd ? val : -val;
+    parentAdjustBalance(finalAmount, adjustReason || (isAdd ? 'Bonus' : 'Justering'), adjustTarget);
+  };
+
+  const handleAddTreat = (e) => {
+    e.preventDefault();
+    if (!newTreatName || parseFloat(newTreatPrice) <= 0) return;
+    const newTreat = {
+      id: `treat-${Date.now()}`,
+      name: newTreatName,
+      price: parseFloat(newTreatPrice),
+      icon: newTreatIcon || '🎁',
+      bg: '#f8fafc',
+      color: '#38bdf8'
+    };
+    updateSettings({
+      anchorTreats: [...anchorTreats, newTreat]
+    });
+    setNewTreatName('');
+  };
+
+  const handleDeleteTreat = (id) => {
+    updateSettings({
+      anchorTreats: anchorTreats.filter((t) => t.id !== id)
+    });
+  };
+
+  const handleSaveSettings = (e) => {
+    e.preventDefault();
+    updateSettings({
+      childName: childNameInput,
+      currency: {
+        ...currency,
+        symbol: currencySymbol,
+        coinValue: parseInt(coinValue, 10) || 5
+      },
+      parentPin: newPin
+    });
+  };
+
+  return (
+    <div className="cartoon-card" style={{ display: 'flex', flexDirection: 'column', gap: '18px', border: '3px solid #f59e0b' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{ fontSize: '32px' }}>🛡️</span>
+          <div>
+            <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 800, color: '#1e293b' }}>
+              Föräldrapanelen
+            </h2>
+            <p style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+              Hantera veckopeng, bildkort och regler för {childName}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            playBubblePop();
+            onExit();
+          }}
+          className="cartoon-btn btn-green"
+          style={{ fontSize: '14px', padding: '12px 20px', borderRadius: '16px' }}
+        >
+          ← Tillbaka till Barnläget
+        </button>
+      </div>
+
+      {/* Overview Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ background: '#fef2f2', border: '2px solid #fecdd3', borderRadius: '18px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#9f1239' }}>Spargrisens saldo:</div>
+          <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#e11d48', marginTop: '2px' }}>
+            {formatMoney(walletBalance)}
+          </div>
+        </div>
+        <div style={{ background: '#f0fdf4', border: '2px solid #bbf7d0', borderRadius: '18px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>Drömmålet (Cykel):</div>
+          <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#15803d', marginTop: '2px' }}>
+            {formatMoney(vaultBalance)}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderBottom: '2px solid #e2e8f0', paddingBottom: '8px' }}>
+        {[
+          { id: 'allowance', label: '📅 Veckopeng' },
+          { id: 'treats', label: '🍭 Bildkort & Priser' },
+          { id: 'adjust', label: '⚡ Sysslor & Belöning' },
+          { id: 'settings', label: '⚙️ Valuta & PIN' }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => {
+              playBubblePop();
+              setActiveTab(tab.id);
+            }}
+            className={`cartoon-btn ${activeTab === tab.id ? 'btn-gold' : 'btn-soft'}`}
+            style={{ fontSize: '13px', padding: '10px 16px', borderRadius: '14px' }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab 1: Veckopeng */}
+      {activeTab === 'allowance' && (
+        <form onSubmit={handleSaveAllowance} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <input
+              type="checkbox"
+              id="allowanceEnabled"
+              checked={allowanceEnabled}
+              onChange={(e) => setAllowanceEnabled(e.target.checked)}
+              style={{ width: '20px', height: '20px', accentColor: '#10b981', cursor: 'pointer' }}
+            />
+            <label htmlFor="allowanceEnabled" style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', cursor: 'pointer' }}>
+              Aktivera automatisk veckopeng
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                Veckobelopp (kr):
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="5"
+                className="cartoon-input"
+                value={allowanceAmount}
+                onChange={(e) => setAllowanceAmount(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                Utbetalningsdag:
+              </label>
+              <select
+                className="cartoon-input"
+                value={allowanceDay}
+                onChange={(e) => setAllowanceDay(e.target.value)}
+              >
+                {daysOfWeek.map((day, idx) => (
+                  <option key={idx} value={idx}>{day}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+            <button type="submit" className="cartoon-btn btn-green">
+              💾 Spara Veckopengsregler
+            </button>
+            <button
+              type="button"
+              onClick={handleInstantPayout}
+              className="cartoon-btn btn-gold"
+            >
+              ⚡ Betala ut veckopeng nu (+{formatMoney(weeklyAllowance.amount)})
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Tab 2: Bildkort & Priser */}
+      {activeTab === 'treats' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div>
+            <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
+              Bildkort i simulatorn
+            </h3>
+            <p style={{ fontSize: '13px', color: '#64748b' }}>
+              Dessa bildkort kan barnet trycka på för att direkt simulera köp och se hur många klubbor/pengar som försvinner.
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+            {anchorTreats.map((treat) => (
+              <div
+                key={treat.id}
+                style={{
+                  background: '#f8fafc',
+                  border: '2px solid #e2e8f0',
+                  borderRadius: '16px',
+                  padding: '12px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '28px' }}>{treat.icon}</span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '14px', color: '#1e293b' }}>
+                      {treat.name}
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: '13px', color: '#059669' }}>
+                      {formatMoney(treat.price)}
+                    </div>
+                  </div>
+                </div>
+
+                {anchorTreats.length > 1 && (
+                  <button
+                    onClick={() => handleDeleteTreat(treat.id)}
+                    className="cartoon-btn btn-pink"
+                    style={{ padding: '6px 10px', fontSize: '10px', borderRadius: '10px' }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Add custom treat */}
+          <form onSubmit={handleAddTreat} style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7' }}>+ Lägg till eget bildkort</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr 120px', gap: '8px' }}>
+              <input
+                type="text"
+                className="cartoon-input"
+                value={newTreatIcon}
+                onChange={(e) => setNewTreatIcon(e.target.value)}
+                placeholder="Emoji (t.ex. 🍓)"
+              />
+              <input
+                type="text"
+                className="cartoon-input"
+                value={newTreatName}
+                onChange={(e) => setNewTreatName(e.target.value)}
+                placeholder="Namn (t.ex. Tidning, Jordgubbar)"
+              />
+              <input
+                type="number"
+                step="5"
+                min="1"
+                className="cartoon-input"
+                value={newTreatPrice}
+                onChange={(e) => setNewTreatPrice(e.target.value)}
+                placeholder="Pris (kr)"
+              />
+            </div>
+            <button type="submit" className="cartoon-btn btn-blue" style={{ alignSelf: 'flex-start', padding: '10px 16px', fontSize: '13px' }}>
+              + Lägg till bildkort
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Tab 3: Sysslor & Belöningar */}
+      {activeTab === 'adjust' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div>
+            <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
+              Snabba Sysslor & Belöningar
+            </h3>
+            <p style={{ fontSize: '13px', color: '#64748b' }}>
+              Ge snabb belöning när barnet hjälpt till hemma eller läst en bok.
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+            {[
+              { amount: 10, label: 'Städat rummet (+10 kr)', icon: '🧹' },
+              { amount: 15, label: 'Hjälpt med disken (+15 kr)', icon: '🍽️' },
+              { amount: 20, label: 'Läste en bok (+20 kr)', icon: '📚' },
+              { amount: 20, label: 'Tandfen (+20 kr)', icon: '🧚' }
+            ].map((chore, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleQuickChore(chore.amount, `${chore.icon} ${chore.label}`)}
+                className="cartoon-btn btn-green"
+                style={{ padding: '12px 10px', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '4px', borderRadius: '16px' }}
+              >
+                <span style={{ fontSize: '22px' }}>{chore.icon}</span>
+                <span>{chore.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Custom adjustment */}
+          <div style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7' }}>Anpassad justering</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 140px', gap: '8px' }}>
+              <input
+                type="number"
+                step="5"
+                min="1"
+                className="cartoon-input"
+                value={adjustAmount}
+                onChange={(e) => setAdjustAmount(e.target.value)}
+                placeholder="Belopp"
+              />
+              <input
+                type="text"
+                className="cartoon-input"
+                value={adjustReason}
+                onChange={(e) => setAdjustReason(e.target.value)}
+                placeholder="Anledning"
+              />
+              <select
+                className="cartoon-input"
+                value={adjustTarget}
+                onChange={(e) => setAdjustTarget(e.target.value)}
+              >
+                <option value="wallet">Spargrisen</option>
+                <option value="vault">Drömmålet</option>
+              </select>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => handleCustomAdjust(true)}
+                className="cartoon-btn btn-green"
+                style={{ padding: '10px 18px', fontSize: '13px' }}
+              >
+                + Ge pengar
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomAdjust(false)}
+                className="cartoon-btn btn-pink"
+                style={{ padding: '10px 18px', fontSize: '13px' }}
+              >
+                - Dra av pengar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Valuta & PIN */}
+      {activeTab === 'settings' && (
+        <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '16px', fontWeight: 700, color: '#1e293b' }}>
+            System, Valuta & PIN-kod
+          </h3>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Barnets namn:</label>
+              <input
+                type="text"
+                className="cartoon-input"
+                value={childNameInput}
+                onChange={(e) => setChildNameInput(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Valutasymbol:</label>
+              <select
+                className="cartoon-input"
+                value={currencySymbol}
+                onChange={(e) => setCurrencySymbol(e.target.value)}
+              >
+                <option value="kr">kr (Svenska Kronor - Standard)</option>
+                <option value="$">$ (USD / CAD)</option>
+                <option value="€">€ (Euro)</option>
+                <option value="£">£ (Pund)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                Myntvärde (1 guldmynt = X {currencySymbol}):
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                className="cartoon-input"
+                value={coinValue}
+                onChange={(e) => setCoinValue(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>4-siffrig Föräldra-PIN:</label>
+              <input
+                type="text"
+                maxLength={4}
+                className="cartoon-input"
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap', gap: '10px' }}>
+            <button type="submit" className="cartoon-btn btn-green">
+              💾 Spara Inställningar
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Vill du återställa alla saldon och mål till standard-demo?')) {
+                  resetData();
+                }
+              }}
+              className="cartoon-btn btn-pink"
+            >
+              🔄 Återställ Demo-data
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
