@@ -78,7 +78,7 @@ export function EconomyProvider({ children }) {
       }));
 
       playCoinJingle();
-      showNotification(`Veckopengen har kommit! +${totalAmount} kr`, 'success', '🎁');
+      showNotification(`Veckopengen har kommit! +${formatMoney(totalAmount)}`, 'success', '🎁');
     }
   };
 

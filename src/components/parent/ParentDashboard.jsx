@@ -5,6 +5,7 @@ import { playBubblePop } from '../../utils/soundEffects';
 export function ParentDashboard({ onExit }) {
   const {
     childName,
+    goal,
     weeklyAllowance,
     currency,
     anchorTreats,
@@ -37,7 +38,7 @@ export function ParentDashboard({ onExit }) {
   // Currency & Settings state
   const [childNameInput, setChildNameInput] = useState(childName);
   const [currencySymbol, setCurrencySymbol] = useState(currency.symbol);
-  const [coinValue, setCoinValue] = useState(currency.coinValue || 5);
+  const [coinValue, setCoinValue] = useState(currency.coinValue || 10);
   const [newPin, setNewPin] = useState(parentPin);
 
   const daysOfWeek = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
@@ -99,7 +100,8 @@ export function ParentDashboard({ onExit }) {
       currency: {
         ...currency,
         symbol: currencySymbol,
-        coinValue: parseInt(coinValue, 10) || 5
+        position: currencySymbol === 'kr' ? 'suffix' : 'prefix',
+        coinValue: Math.max(1, parseInt(coinValue, 10) || 10)
       },
       parentPin: newPin
     });
@@ -142,7 +144,7 @@ export function ParentDashboard({ onExit }) {
           </div>
         </div>
         <div style={{ background: '#f0fdf4', border: '2px solid #bbf7d0', borderRadius: '18px', padding: '14px 18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>Drömmålet (Cykel):</div>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>Drömmålet ({goal.name}):</div>
           <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontWeight: 800, color: '#15803d', marginTop: '2px' }}>
             {formatMoney(vaultBalance)}
           </div>
@@ -190,7 +192,7 @@ export function ParentDashboard({ onExit }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
             <div>
               <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                Veckobelopp (kr):
+                Veckobelopp ({currency.symbol}):
               </label>
               <input
                 type="number"
@@ -310,7 +312,7 @@ export function ParentDashboard({ onExit }) {
                 className="cartoon-input"
                 value={newTreatPrice}
                 onChange={(e) => setNewTreatPrice(e.target.value)}
-                placeholder="Pris (kr)"
+                placeholder={`Pris (${currency.symbol})`}
               />
             </div>
             <button type="submit" className="cartoon-btn btn-blue" style={{ alignSelf: 'flex-start', padding: '10px 16px', fontSize: '13px' }}>
@@ -334,10 +336,10 @@ export function ParentDashboard({ onExit }) {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
             {[
-              { amount: 10, label: 'Städat rummet (+10 kr)', icon: '🧹' },
-              { amount: 15, label: 'Hjälpt med disken (+15 kr)', icon: '🍽️' },
-              { amount: 20, label: 'Läste en bok (+20 kr)', icon: '📚' },
-              { amount: 20, label: 'Tandfen (+20 kr)', icon: '🧚' }
+              { amount: 10, label: `Städat rummet (+${formatMoney(10)})`, icon: '🧹' },
+              { amount: 15, label: `Hjälpt med disken (+${formatMoney(15)})`, icon: '🍽️' },
+              { amount: 20, label: `Läste en bok (+${formatMoney(20)})`, icon: '📚' },
+              { amount: 20, label: `Tandfen (+${formatMoney(20)})`, icon: '🧚' }
             ].map((chore, idx) => (
               <button
                 key={idx}

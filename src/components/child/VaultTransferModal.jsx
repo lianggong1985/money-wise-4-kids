@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useEconomy } from '../../context/EconomyContext';
-import { GoldenCoin } from '../common/GoldenCoin';
 import { playBubblePop } from '../../utils/soundEffects';
 
 export function VaultTransferModal({ mode, isOpen, onClose }) {
-  const { walletBalance, vaultBalance, formatMoney, goal, depositToVault, withdrawFromVault } = useEconomy();
+  const { walletBalance, vaultBalance, formatMoney, goal, currency, depositToVault, withdrawFromVault } = useEconomy();
   const [amountStr, setAmountStr] = useState('20');
+  const symbol = currency?.symbol || 'kr';
 
   if (!isOpen) return null;
 
@@ -79,12 +79,12 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
 
             <div>
               <label style={{ fontSize: '13px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                Hur många kronor?
+                Hur mycket vill du flytta? ({symbol})
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input
                   type="number"
-                  min="5"
+                  min="1"
                   step="5"
                   max={maxAvailable}
                   className="cartoon-input"
@@ -92,7 +92,7 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
                   onChange={(e) => setAmountStr(e.target.value)}
                   style={{ fontSize: '20px', fontWeight: 800 }}
                 />
-                <span style={{ fontWeight: 800, color: '#64748b' }}>kr</span>
+                <span style={{ fontWeight: 800, color: '#64748b' }}>{symbol}</span>
               </div>
             </div>
 
@@ -110,7 +110,7 @@ export function VaultTransferModal({ mode, isOpen, onClose }) {
                   className="cartoon-btn btn-soft"
                   style={{ padding: '6px 10px', fontSize: '12px', opacity: val > maxAvailable ? 0.35 : 1, borderRadius: '12px' }}
                 >
-                  +{val} kr
+                  +{formatMoney(val)}
                 </button>
               ))}
               <button

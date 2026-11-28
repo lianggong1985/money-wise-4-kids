@@ -4,7 +4,7 @@ import { GoldenCoin } from '../common/GoldenCoin';
 import { playBubblePop, speakNarration } from '../../utils/soundEffects';
 
 export function QuickPictureTreats({ onSelectTreat, onCustomSpend }) {
-  const { anchorTreats, formatMoney, toCoinCount } = useEconomy();
+  const { anchorTreats, formatMoney } = useEconomy();
 
   const handleTap = (treat) => {
     playBubblePop();

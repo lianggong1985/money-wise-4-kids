@@ -1,36 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { useEconomy } from '../../context/EconomyContext';
-import { GoldenCoin } from '../common/GoldenCoin';
-import { playBubblePop, playJoyfulFanfare, speakNarration } from '../../utils/soundEffects';
+import { playBubblePop, speakNarration } from '../../utils/soundEffects';
 
 export function WhatIfVisualSimulator({ selectedTreat, isOpen, onClose }) {
+  if (!isOpen) return null;
+  return (
+    <WhatIfSimulatorModal
+      key={`${selectedTreat?.id || 'default'}-${selectedTreat?.price || 20}`}
+      selectedTreat={selectedTreat}
+      onClose={onClose}
+    />
+  );
+}
+
+function WhatIfSimulatorModal({ selectedTreat, onClose }) {
   const {
     walletBalance,
     formatMoney,
-    toCoinCount,
     anchorTreats,
     goal,
     weeklyAllowance,
+    currency,
     recordSpend,
     decideToSave
   } = useEconomy();
 
-  const [priceStr, setPriceStr] = useState('20');
-  const [itemName, setItemName] = useState('Glass');
-  const [itemIcon, setItemIcon] = useState('🍦');
+  const [priceStr, setPriceStr] = useState(() => (selectedTreat ? selectedTreat.price.toString() : '20'));
+  const [itemName] = useState(() => (selectedTreat ? selectedTreat.name.split('/')[0].trim() : 'Glass'));
+  const [itemIcon] = useState(() => (selectedTreat ? selectedTreat.icon || '🛍️' : '🍦'));
   const [showCelebration, setShowCelebration] = useState(false);
-
-  // Sync with selected treat if passed
-  useEffect(() => {
-    if (selectedTreat) {
-      setPriceStr(selectedTreat.price.toString());
-      setItemName(selectedTreat.name.split('/')[0].trim());
-      setItemIcon(selectedTreat.icon || '🛍️');
-    }
-  }, [selectedTreat]);
-
-  if (!isOpen) return null;
 
   const cost = Math.max(0, parseFloat(priceStr) || 0);
   const remaining = walletBalance - cost;
@@ -214,7 +213,7 @@ export function WhatIfVisualSimulator({ selectedTreat, isOpen, onClose }) {
                   className="cartoon-input"
                   style={{ width: '90px', padding: '8px 10px', fontSize: '18px', fontWeight: 800, textAlign: 'center' }}
                 />
-                <span style={{ fontWeight: 700, color: '#64748b' }}>kr</span>
+                <span style={{ fontWeight: 700, color: '#64748b' }}>{currency?.symbol || 'kr'}</span>
               </div>
             </div>
 

@@ -13,16 +13,23 @@ export async function loadEconomyState() {
     const res = await fetch(API_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    const clean = createCleanState();
     // Merge with clean state to fill in any missing fields
-    const state = { ...CLEAN_STATE, ...data };
-    // Ensure coinValue is 10
-    if (!state.currency || state.currency.coinValue !== 10) {
-      state.currency = { ...(state.currency || CLEAN_STATE.currency), coinValue: 10 };
-    }
+    const state = {
+      ...clean,
+      ...data,
+      goal: { ...clean.goal, ...(data?.goal || {}) },
+      weeklyAllowance: { ...clean.weeklyAllowance, ...(data?.weeklyAllowance || {}) },
+      currency: {
+        ...clean.currency,
+        ...(data?.currency || {}),
+        coinValue: Math.max(1, parseInt(data?.currency?.coinValue, 10) || clean.currency.coinValue)
+      }
+    };
     return state;
   } catch (err) {
     console.warn('Failed to load from server, using clean state:', err);
-    return CLEAN_STATE;
+    return createCleanState();
   }
 }
 

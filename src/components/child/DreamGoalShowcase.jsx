@@ -18,7 +18,7 @@ const POPULAR_GOAL_ICONS = [
 ];
 
 export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
-  const { vaultBalance, goal, formatMoney, weeklyAllowance, updateSettings } = useEconomy();
+  const { vaultBalance, goal, formatMoney, weeklyAllowance, updateSettings, currency } = useEconomy();
   const [isEditing, setIsEditing] = useState(false);
   const [goalName, setGoalName] = useState(goal.name);
   const [goalPrice, setGoalPrice] = useState(goal.targetPrice);
@@ -154,7 +154,7 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
 
             <div>
               <label style={{ fontSize: '13px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                3. Hur mycket kostar den? (kr)
+                3. Hur mycket kostar den? ({currency?.symbol || 'kr'})
               </label>
               <input
                 type="number"

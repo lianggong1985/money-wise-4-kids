@@ -4,11 +4,14 @@ import { CoinTray } from '../common/GoldenCoin';
 import { playPiggySqueak, speakNarration } from '../../utils/soundEffects';
 
 export function PiggyWalletCard() {
-  const { walletBalance, formatMoney, weeklyAllowance } = useEconomy();
+  const { walletBalance, formatMoney, weeklyAllowance, currency } = useEconomy();
+  const coinValue = Math.max(1, currency?.coinValue || 10);
+  const symbol = currency?.symbol || 'kr';
+  const fullCoins = Math.floor(walletBalance / coinValue);
 
   const handlePiggyTap = () => {
     playPiggySqueak();
-    speakNarration(`Du har ${formatMoney(walletBalance)} i din spargris! Det är ${Math.floor(walletBalance / 10)} stycken tiokronors guldmynt.`);
+    speakNarration(`Du har ${formatMoney(walletBalance)} i din spargris! Det är ${fullCoins} stycken ${coinValue}-${symbol === 'kr' ? 'kronors' : symbol} guldmynt.`);
   };
 
   return (
@@ -65,7 +68,7 @@ export function PiggyWalletCard() {
                 </span>
               </div>
               <div style={{ fontSize: '13px', fontWeight: 600, color: '#64748b', marginTop: '2px' }}>
-                {Math.floor(walletBalance / 10)} st 10-kronors guldmynt
+                {fullCoins} st {coinValue}-{symbol === 'kr' ? 'kronors' : symbol} guldmynt
               </div>
             </div>
           </div>
@@ -78,13 +81,13 @@ export function PiggyWalletCard() {
           </div>
         </div>
 
-        {/* Bottom: Dedicated Golden Coin Tray showing exact 1:10 SEK coins */}
+        {/* Bottom: Dedicated Golden Coin Tray showing exact coinValue coins */}
         <div>
           <div style={{ fontSize: '13px', fontWeight: 700, color: '#881337', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>🪙</span>
-            <span>Dina mynt i spargrisen (1 mynt = 10 kr):</span>
+            <span>Dina mynt i spargrisen (1 mynt = {coinValue} {symbol}):</span>
           </div>
-          <CoinTray balance={walletBalance} coinValue={10} />
+          <CoinTray balance={walletBalance} coinValue={coinValue} symbol={symbol} />
         </div>
       </div>
     </section>
