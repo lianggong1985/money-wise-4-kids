@@ -9,6 +9,7 @@ export function EconomyProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [notification, setNotification] = useState(null);
   const saveTimerRef = useRef(null);
+  const notifTimerRef = useRef(null);
 
   // Load state from server on mount
   useEffect(() => {
@@ -38,10 +39,18 @@ export function EconomyProvider({ children }) {
   }, [isLoading]);
 
   const showNotification = useCallback((message, type = 'info', icon = '✨') => {
+    if (notifTimerRef.current) clearTimeout(notifTimerRef.current);
     setNotification({ message, type, icon, id: Date.now() });
-    setTimeout(() => {
-      setNotification((curr) => (curr?.id ? null : curr));
+    notifTimerRef.current = setTimeout(() => {
+      setNotification(null);
+      notifTimerRef.current = null;
     }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (notifTimerRef.current) clearTimeout(notifTimerRef.current);
+    };
   }, []);
 
   const checkAllowanceSchedule = () => {

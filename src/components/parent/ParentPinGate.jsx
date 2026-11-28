@@ -38,6 +38,21 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
     setError(false);
   };
 
+  const handleBackspace = () => {
+    playBubblePop();
+    setPin((prev) => prev.slice(0, -1));
+    setError(false);
+  };
+
+  const handleClose = () => {
+    playBubblePop();
+    setPin('');
+    setError(false);
+    setShowMathFallback(false);
+    setMathAnswer('');
+    onClose();
+  };
+
   const handleMathSubmit = (e) => {
     e.preventDefault();
     if (parseInt(mathAnswer, 10) === MATH_CORRECT) {
@@ -83,10 +98,7 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
             </h2>
           </div>
           <button
-            onClick={() => {
-              playBubblePop();
-              onClose();
-            }}
+            onClick={handleClose}
             className="cartoon-btn btn-soft"
             style={{ padding: '6px 12px', fontSize: '13px', borderRadius: '12px' }}
           >
@@ -198,11 +210,12 @@ export function ParentPinGate({ isOpen, onSuccess, onClose }) {
               </button>
               <button
                 type="button"
-                onClick={() => handleDigit('4')}
+                onClick={handleBackspace}
                 className="cartoon-btn btn-soft"
-                style={{ padding: '14px', fontSize: '14px', borderRadius: '16px' }}
+                style={{ padding: '14px', fontSize: '16px', borderRadius: '16px' }}
+                title="Ta bort sista siffran"
               >
-                #
+                ⌫
               </button>
             </div>
 
