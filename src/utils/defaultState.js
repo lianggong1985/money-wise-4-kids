@@ -19,6 +19,11 @@ export function createCleanState() {
       enabled: true,
       lastPayoutDate: new Date().toISOString()
     },
+    goalInterest: {
+      enabled: false,
+      ratePercent: 10,
+      lastInterestDate: new Date().toISOString()
+    },
     currency: {
       symbol: 'kr',
       code: 'SEK',

@@ -7,6 +7,7 @@ export function ParentDashboard({ onExit }) {
     childName,
     goal,
     weeklyAllowance,
+    goalInterest = { enabled: false, ratePercent: 10 },
     starBonus = { enabled: false, everyStars: 10, rewardAmount: 20 },
     currency,
     anchorTreats,
@@ -33,6 +34,10 @@ export function ParentDashboard({ onExit }) {
   const [starBonusEnabled, setStarBonusEnabled] = useState(Boolean(starBonus?.enabled));
   const [starBonusEvery, setStarBonusEvery] = useState(starBonus?.everyStars || 10);
   const [starBonusReward, setStarBonusReward] = useState(starBonus?.rewardAmount || 20);
+
+  // Weekly goal interest form state
+  const [interestEnabled, setInterestEnabled] = useState(Boolean(goalInterest?.enabled));
+  const [interestRate, setInterestRate] = useState(goalInterest?.ratePercent || 10);
 
   // Manual adjustment state
   const [adjustAmount, setAdjustAmount] = useState('20');
@@ -70,6 +75,12 @@ export function ParentDashboard({ onExit }) {
         enabled: starBonusEnabled,
         everyStars: Math.max(1, parseInt(starBonusEvery, 10) || 10),
         rewardAmount: Math.max(1, parseFloat(starBonusReward) || 20)
+      },
+      goalInterest: {
+        ...goalInterest,
+        enabled: interestEnabled,
+        ratePercent: Math.min(100, Math.max(1, parseFloat(interestRate) || 10)),
+        lastInterestDate: goalInterest?.lastInterestDate || new Date().toISOString()
       }
     });
   };
@@ -300,6 +311,37 @@ export function ParentDashboard({ onExit }) {
                     onChange={(e) => setStarBonusReward(e.target.value)}
                   />
                 </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{ borderTop: '2px solid #e2e8f0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <input
+                type="checkbox"
+                id="interestEnabled"
+                checked={interestEnabled}
+                onChange={(e) => setInterestEnabled(e.target.checked)}
+                style={{ width: '20px', height: '20px', accentColor: '#10b981', cursor: 'pointer' }}
+              />
+              <label htmlFor="interestEnabled" style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', cursor: 'pointer' }}>
+                🌱 Veckovis sparränta på pengar i Drömmålet
+              </label>
+            </div>
+            {interestEnabled && (
+              <div style={{ maxWidth: '240px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                  Ränta per vecka (%):
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="1"
+                  className="cartoon-input"
+                  value={interestRate}
+                  onChange={(e) => setInterestRate(e.target.value)}
+                />
               </div>
             )}
           </div>

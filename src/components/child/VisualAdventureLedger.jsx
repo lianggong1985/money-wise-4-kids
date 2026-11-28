@@ -10,7 +10,9 @@ export function VisualAdventureLedger() {
     if (filter === 'all') return true;
     if (filter === 'spends') return tx.type === 'spend';
     if (filter === 'saves') return tx.type === 'save_decision';
-    if (filter === 'income') return tx.type === 'allowance' || tx.type === 'parent_bonus';
+    if (filter === 'income') {
+      return tx.type === 'allowance' || tx.type === 'parent_bonus' || tx.type === 'savings_interest';
+    }
     return true;
   });
 
@@ -72,7 +74,8 @@ export function VisualAdventureLedger() {
         ) : (
           filtered.map((tx) => {
             const isSaveChoice = tx.type === 'save_decision';
-            const isIncome = tx.type === 'allowance' || tx.type === 'parent_bonus';
+            const isIncome =
+              tx.type === 'allowance' || tx.type === 'parent_bonus' || tx.type === 'savings_interest';
             const isSpend = tx.type === 'spend';
 
             return (

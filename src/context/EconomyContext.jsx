@@ -1,7 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { loadEconomyState, saveEconomyState, resetToCleanState, CLEAN_STATE } from '../utils/storage';
 import { playBubblePop, playCoinJingle, playJoyfulFanfare, playPiggySqueak } from '../utils/soundEffects';
-import { calculateDueAllowances, formatCurrencyAmount } from '../utils/economyHelpers';
+import {
+  calculateDueAllowances,
+  calculateDueGoalInterest,
+  formatCurrencyAmount
+} from '../utils/economyHelpers';
 
 const EconomyContext = createContext(null);
 
@@ -44,42 +48,69 @@ export function EconomyProvider({ children }) {
     });
   }, []);
 
-  // Load state from server on mount and apply any due weekly allowance
+  // Load state from server on mount and apply any due weekly allowance & savings interest
   useEffect(() => {
     let active = true;
     loadEconomyState().then((loaded) => {
       if (!active) return;
 
-      const due = calculateDueAllowances(loaded.weeklyAllowance, new Date());
+      const now = new Date();
+      let nextState = { ...loaded };
+      const newTransactions = [];
+      const notices = [];
+
+      const due = calculateDueAllowances(nextState.weeklyAllowance, now);
       if (due.count > 0) {
-        const updatedState = {
-          ...loaded,
-          walletBalance: loaded.walletBalance + due.totalAmount,
+        nextState = {
+          ...nextState,
+          walletBalance: nextState.walletBalance + due.totalAmount,
           weeklyAllowance: {
-            ...loaded.weeklyAllowance,
+            ...nextState.weeklyAllowance,
             lastPayoutDate: due.newLastPayoutDate
-          },
-          transactions: [
-            {
-              id: `tx-allowance-${Date.now()}`,
-              date: new Date().toISOString(),
-              type: 'allowance',
-              amount: due.totalAmount,
-              note: `Veckopeng (+${due.count} vecka${due.count > 1 ? 'r' : ''})`,
-              icon: '🎁'
-            },
-            ...loaded.transactions
-          ],
+          }
+        };
+        newTransactions.push({
+          id: `tx-allowance-${Date.now()}`,
+          date: now.toISOString(),
+          type: 'allowance',
+          amount: due.totalAmount,
+          note: `Veckopeng (+${due.count} vecka${due.count > 1 ? 'r' : ''})`,
+          icon: '🎁'
+        });
+        notices.push(`Veckopengen har kommit! +${formatCurrencyAmount(due.totalAmount, nextState.currency)}`);
+      }
+
+      const dueInterest = calculateDueGoalInterest(nextState.vaultBalance, nextState.goalInterest, now);
+      if (dueInterest.totalInterest > 0) {
+        nextState = {
+          ...nextState,
+          vaultBalance: nextState.vaultBalance + dueInterest.totalInterest,
+          goalInterest: {
+            ...nextState.goalInterest,
+            lastInterestDate: dueInterest.newLastInterestDate
+          }
+        };
+        newTransactions.push({
+          id: `tx-interest-${Date.now() + 1}`,
+          date: now.toISOString(),
+          type: 'savings_interest',
+          amount: dueInterest.totalInterest,
+          note: `Sparränta i drömmålet (+${dueInterest.weeks} vecka${dueInterest.weeks > 1 ? 'r' : ''})`,
+          icon: '🌱'
+        });
+        notices.push(`Sparränta! +${formatCurrencyAmount(dueInterest.totalInterest, nextState.currency)} i drömmålet`);
+      }
+
+      if (newTransactions.length > 0) {
+        nextState = {
+          ...nextState,
+          transactions: [...newTransactions, ...nextState.transactions],
           lastUpdated: Date.now()
         };
         hasPendingSaveRef.current = true;
-        setState(updatedState);
+        setState(nextState);
         playCoinJingle();
-        showNotification(
-          `Veckopengen har kommit! +${formatCurrencyAmount(due.totalAmount, loaded.currency)}`,
-          'success',
-          '🎁'
-        );
+        showNotification(notices.join(' • '), 'success', '🎁');
       } else {
         setState(loaded);
       }

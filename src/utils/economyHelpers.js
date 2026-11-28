@@ -83,3 +83,55 @@ export function getStarMilestoneProgress(wisdomStars = 0) {
     unlockedBadges
   };
 }
+
+/**
+ * Calculates weekly savings interest (parent match) accrued on the Dream Goal vault.
+ */
+export function calculateDueGoalInterest(vaultBalance, goalInterest, now = new Date()) {
+  const balance = Math.max(0, Number(vaultBalance) || 0);
+  const rate = Math.max(0, Number(goalInterest?.ratePercent) || 0);
+
+  if (!goalInterest?.enabled || rate <= 0 || balance <= 0) {
+    return {
+      weeks: 0,
+      totalInterest: 0,
+      newLastInterestDate: goalInterest?.lastInterestDate || now.toISOString()
+    };
+  }
+
+  const lastDate = new Date(goalInterest.lastInterestDate);
+  if (Number.isNaN(lastDate.getTime())) {
+    return {
+      weeks: 0,
+      totalInterest: 0,
+      newLastInterestDate: now.toISOString()
+    };
+  }
+
+  const weekMs = 7 * 86400000;
+  const elapsedMs = now.getTime() - lastDate.getTime();
+  const weeks = Math.floor(elapsedMs / weekMs);
+
+  if (weeks <= 0) {
+    return {
+      weeks: 0,
+      totalInterest: 0,
+      newLastInterestDate: goalInterest.lastInterestDate
+    };
+  }
+
+  let runningBalance = balance;
+  let totalInterest = 0;
+
+  for (let i = 0; i < weeks; i += 1) {
+    const weeklyGain = Math.max(1, Math.round((runningBalance * rate) / 100));
+    totalInterest += weeklyGain;
+    runningBalance += weeklyGain;
+  }
+
+  return {
+    weeks,
+    totalInterest,
+    newLastInterestDate: new Date(lastDate.getTime() + weeks * weekMs).toISOString()
+  };
+}

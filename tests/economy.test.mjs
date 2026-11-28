@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateDueAllowances,
+  calculateDueGoalInterest,
   formatCurrencyAmount,
   getStarMilestoneProgress
 } from '../src/utils/economyHelpers.js';
@@ -69,4 +70,24 @@ test('getStarMilestoneProgress tracks current and next milestone badges', () => 
   assert.equal(legend.currentBadge.id, 'legend');
   assert.equal(legend.nextBadge, null);
   assert.equal(legend.starsToNext, 0);
+});
+
+test('calculateDueGoalInterest compounds weekly interest when enabled', () => {
+  const twoWeeksAgo = new Date('2026-11-01T10:00:00.000Z');
+  const now = new Date('2026-11-15T12:00:00.000Z');
+  const res = calculateDueGoalInterest(
+    100,
+    { enabled: true, ratePercent: 10, lastInterestDate: twoWeeksAgo.toISOString() },
+    now
+  );
+  // Week 1: 100 -> +10 (110). Week 2: 110 -> +11 (121). Total = 21.
+  assert.equal(res.weeks, 2);
+  assert.equal(res.totalInterest, 21);
+
+  const disabled = calculateDueGoalInterest(
+    100,
+    { enabled: false, ratePercent: 10, lastInterestDate: twoWeeksAgo.toISOString() },
+    now
+  );
+  assert.equal(disabled.totalInterest, 0);
 });

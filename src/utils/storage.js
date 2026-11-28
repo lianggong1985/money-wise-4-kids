@@ -24,6 +24,7 @@ export async function loadEconomyState() {
       choreRequests: Array.isArray(data?.choreRequests) ? data.choreRequests : [],
       starBonus: { ...clean.starBonus, ...(data?.starBonus || {}) },
       weeklyAllowance: { ...clean.weeklyAllowance, ...(data?.weeklyAllowance || {}) },
+      goalInterest: { ...clean.goalInterest, ...(data?.goalInterest || {}) },
       currency: {
         ...clean.currency,
         ...(data?.currency || {}),

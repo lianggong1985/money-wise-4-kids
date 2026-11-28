@@ -19,7 +19,17 @@ const POPULAR_GOAL_ICONS = [
 ];
 
 export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
-  const { vaultBalance, goal, achievedGoals = [], formatMoney, weeklyAllowance, updateSettings, claimDreamGoal, currency } = useEconomy();
+  const {
+    vaultBalance,
+    goal,
+    goalInterest,
+    achievedGoals = [],
+    formatMoney,
+    weeklyAllowance,
+    updateSettings,
+    claimDreamGoal,
+    currency
+  } = useEconomy();
   const [isEditing, setIsEditing] = useState(false);
   const [goalName, setGoalName] = useState(goal.name);
   const [goalPrice, setGoalPrice] = useState(goal.targetPrice);
@@ -234,6 +244,11 @@ export function DreamGoalShowcase({ onOpenDeposit, onOpenWithdraw }) {
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#166534' }}>
                 Sparat i drömmålet ✨
               </div>
+              {goalInterest?.enabled && (
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857', marginTop: '4px' }}>
+                  🌱 +{goalInterest.ratePercent}% sparränta / vecka
+                </div>
+              )}
             </div>
           </div>
 
